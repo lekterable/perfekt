@@ -166,6 +166,22 @@ const time = async <T>(work: () => T | Promise<T>) => {
 const tail = (output: string, lines = 60) =>
   output.trimEnd().split('\n').slice(-lines).join('\n')
 
+type StepResult = Omit<CiStep, 'name'>
+
+const failed = (step: CiStep) => step.status === 'failed'
+
+/** A step runs only while no step before it failed; after a failure it is `not run`. */
+const runStep = async (
+  done: CiStep[],
+  name: string,
+  work: () => Promise<StepResult>,
+): Promise<CiStep[]> => [
+  ...done,
+  done.some(failed)
+    ? { name, status: 'not run', ms: 0 }
+    : { name, ...(await work()) },
+]
+
 /**
  * Runs the steps in order and stops at the first failure, like a CI job. A step leaves out the
  * `detail` and `output` it doesn't have, because `--json` prints a key set to undefined as null.
@@ -178,33 +194,29 @@ export const runSteps = async (
   const packageJson = readPackageJson(dir)
   const [installCommand, installArgs] = getInstallCommand(dir, packageJson)
   const manager = installCommand
-  const steps: CiStep[] = []
-  const failed = () => steps.some((step) => step.status === 'failed')
 
-  const install = await time(() => run(installCommand, installArgs, dir))
-  steps.push({
-    name: 'install',
-    status: install.value.status === 0 ? 'passed' : 'failed',
-    ms: install.ms,
-    detail: [installCommand, ...installArgs].join(' '),
-    ...(install.value.status === 0
-      ? {}
-      : { output: tail(install.value.output) }),
-  })
+  const command = async (
+    program: string,
+    args: string[],
+    detail?: string,
+  ): Promise<StepResult> => {
+    const result = await time(() => run(program, args, dir))
+    return {
+      status: result.value.status === 0 ? 'passed' : 'failed',
+      ms: result.ms,
+      ...(detail === undefined ? {} : { detail }),
+      ...(result.value.status === 0
+        ? {}
+        : { output: tail(result.value.output) }),
+    }
+  }
 
-  const base = options.title ? undefined : getBase(dir, options.base, run)
-
-  if (failed()) {
-    steps.push({ name: 'commits', status: 'not run', ms: 0 })
-  } else if (!options.title && !base) {
-    steps.push({
-      name: 'commits',
-      status: 'skipped',
-      ms: 0,
-      detail: 'no base branch, pass --base',
-    })
-  } else {
-    const commits = await time(async () => {
+  const commits = async (): Promise<StepResult> => {
+    const base = options.title ? undefined : getBase(dir, options.base, run)
+    if (!options.title && !base) {
+      return { status: 'skipped', ms: 0, detail: 'no base branch, pass --base' }
+    }
+    const linted = await time(async () => {
       try {
         const messages = base
           ? readCommitMessages(dir, base, run)
@@ -221,50 +233,55 @@ export const runSteps = async (
         }
       }
     })
-    steps.push({
-      name: 'commits',
-      status: commits.value.problems.length === 0 ? 'passed' : 'failed',
-      ms: commits.ms,
+    return {
+      status: linted.value.problems.length === 0 ? 'passed' : 'failed',
+      ms: linted.ms,
       ...(options.title
         ? { detail: 'pull request title' }
-        : commits.value.count === undefined
+        : linted.value.count === undefined
           ? {}
           : {
-              detail: `${commits.value.count} commit${commits.value.count === 1 ? '' : 's'}`,
+              detail: `${linted.value.count} commit${linted.value.count === 1 ? '' : 's'}`,
             }),
-      ...(commits.value.problems.length === 0
+      ...(linted.value.problems.length === 0
         ? {}
-        : { output: commits.value.problems.join('\n') }),
-    })
-  }
-
-  // Scripts run one after another; once a step failed, the rest are not run.
-  const scriptStep = async (
-    script: string,
-    done: CiStep[],
-  ): Promise<CiStep> => {
-    if (done.some((step) => step.status === 'failed')) {
-      return { name: script, status: 'not run', ms: 0 }
-    }
-    if (!packageJson.scripts?.[script]) {
-      return { name: script, status: 'skipped', ms: 0, detail: 'no script' }
-    }
-    const result = await time(() => run(manager, ['run', script], dir))
-    return {
-      name: script,
-      status: result.value.status === 0 ? 'passed' : 'failed',
-      ms: result.ms,
-      ...(result.value.status === 0
-        ? {}
-        : { output: tail(result.value.output) }),
+        : { output: linted.value.problems.join('\n') }),
     }
   }
 
-  return CI_SCRIPTS.reduce<Promise<CiStep[]>>(async (previous, script) => {
-    const done = await previous
-    return [...done, await scriptStep(script, done)]
-  }, Promise.resolve(steps))
+  const steps: [string, () => Promise<StepResult>][] = [
+    [
+      'install',
+      () =>
+        command(
+          installCommand,
+          installArgs,
+          [installCommand, ...installArgs].join(' '),
+        ),
+    ],
+    ['commits', commits],
+    ...CI_SCRIPTS.map((name): [string, () => Promise<StepResult>] => [
+      name,
+      async () =>
+        packageJson.scripts?.[name]
+          ? command(manager, ['run', name])
+          : { status: 'skipped', ms: 0, detail: 'no script' },
+    ]),
+  ]
+
+  return steps.reduce<Promise<CiStep[]>>(
+    async (previous, [name, work]) => runStep(await previous, name, work),
+    Promise.resolve([]),
+  )
 }
+
+/** The result of a run: it succeeds when no step failed. */
+const finish = (dir: string, steps: CiStep[]): CiResult => ({
+  success: !steps.some(failed),
+  dir,
+  steps,
+  warnings: getWarnings(readPackageJson(dir)),
+})
 
 /**
  * Runs the CI steps on a clean checkout of HEAD in a temporary git worktree, so uncommitted
@@ -281,14 +298,7 @@ export const ci = async (
   const relative = path.relative(repo, cwd)
 
   if (options.dirty) {
-    const steps = await runSteps(cwd, options, run)
-
-    return {
-      success: !steps.some((step) => step.status === 'failed'),
-      dir: cwd,
-      steps,
-      warnings: getWarnings(readPackageJson(cwd)),
-    }
+    return finish(cwd, await runSteps(cwd, options, run))
   }
 
   const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'perfekt-ci-'))
@@ -304,14 +314,7 @@ export const ci = async (
 
   try {
     const dir = path.join(worktree, relative)
-    const steps = await runSteps(dir, options, run)
-
-    return {
-      success: !steps.some((step) => step.status === 'failed'),
-      dir,
-      steps,
-      warnings: getWarnings(readPackageJson(dir)),
-    }
+    return finish(dir, await runSteps(dir, options, run))
   } finally {
     run('git', ['worktree', 'remove', '--force', worktree], repo)
   }

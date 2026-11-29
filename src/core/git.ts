@@ -57,51 +57,32 @@ class Git {
     return parsed.scope?.toLowerCase() === 'release' ? parsed : undefined
   }
 
+  /** The newer of the latest tag and the latest release commit: the commit wins only when the tag is behind it. */
   get latestRelease(): ReleaseBoundary | undefined {
-    const latestTag = this.latestTag
-    const latestReleaseCommit = this.latestReleaseCommit
+    const tag = this.latestTag
+    const commit = this.latestReleaseCommit
+    const fromTag = tag ? { ref: tag, version: tag } : undefined
+    const fromCommit = commit
+      ? { ref: commit.hash, version: commit.message }
+      : undefined
 
-    if (!latestTag && !latestReleaseCommit) return undefined
+    if (!tag || !commit) return fromTag ?? fromCommit
 
-    if (!latestTag && latestReleaseCommit) {
-      return {
-        ref: latestReleaseCommit.hash,
-        version: latestReleaseCommit.message,
-      }
-    }
+    return this.#isBehind(tag, commit.hash) ? fromCommit : fromTag
+  }
 
-    if (latestTag && !latestReleaseCommit) {
-      return { ref: latestTag, version: latestTag }
-    }
+  #isBehind(tag: string, hash: string) {
+    const tagCommit = exec(`git rev-list -n 1 ${tag}`)?.toString().trim()
 
-    const currentTag = latestTag as string
+    if (!tagCommit || tagCommit === hash) return false
 
-    const latestTagCommit = exec(`git rev-list -n 1 ${currentTag}`)
-      ?.toString()
-      .trim()
-
-    if (!latestTagCommit || !latestReleaseCommit) {
-      return { ref: currentTag, version: currentTag }
-    }
-
-    if (latestTagCommit === latestReleaseCommit.hash) {
-      return { ref: currentTag, version: currentTag }
-    }
-
-    const isTagAncestor = exec(
-      `if git merge-base --is-ancestor ${latestTagCommit} ${latestReleaseCommit.hash}; then echo true; else echo false; fi`,
+    const isAncestor = exec(
+      `if git merge-base --is-ancestor ${tagCommit} ${hash}; then echo true; else echo false; fi`,
     )
       ?.toString()
       .trim()
 
-    if (isTagAncestor === 'true') {
-      return {
-        ref: latestReleaseCommit.hash,
-        version: latestReleaseCommit.message,
-      }
-    }
-
-    return { ref: currentTag, version: currentTag }
+    return isAncestor === 'true'
   }
 
   getUnreleasedCommits() {

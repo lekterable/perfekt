@@ -167,6 +167,7 @@ const tail = (output: string, lines = 60) =>
   output.trimEnd().split('\n').slice(-lines).join('\n')
 
 type StepResult = Omit<CiStep, 'name'>
+type Step = [name: string, work: () => Promise<StepResult>]
 
 const failed = (step: CiStep) => step.status === 'failed'
 
@@ -193,7 +194,6 @@ export const runSteps = async (
 ): Promise<CiStep[]> => {
   const packageJson = readPackageJson(dir)
   const [installCommand, installArgs] = getInstallCommand(dir, packageJson)
-  const manager = installCommand
 
   const command = async (
     program: string,
@@ -249,7 +249,7 @@ export const runSteps = async (
     }
   }
 
-  const steps: [string, () => Promise<StepResult>][] = [
+  const steps: Step[] = [
     [
       'install',
       () =>
@@ -260,13 +260,15 @@ export const runSteps = async (
         ),
     ],
     ['commits', commits],
-    ...CI_SCRIPTS.map((name): [string, () => Promise<StepResult>] => [
-      name,
-      async () =>
-        packageJson.scripts?.[name]
-          ? command(manager, ['run', name])
-          : { status: 'skipped', ms: 0, detail: 'no script' },
-    ]),
+    ...CI_SCRIPTS.map(
+      (name): Step => [
+        name,
+        async () =>
+          packageJson.scripts?.[name]
+            ? command(installCommand, ['run', name])
+            : { status: 'skipped', ms: 0, detail: 'no script' },
+      ],
+    ),
   ]
 
   return steps.reduce<Promise<CiStep[]>>(

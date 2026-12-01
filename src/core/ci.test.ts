@@ -209,6 +209,17 @@ describe('ci', () => {
 
     const clean = await ci({ base: 'HEAD~1' }, dir, recorder().run)
     const dirty = await ci({ base: 'HEAD~1', dirty: true }, dir, recorder().run)
+    const failing = await ci(
+      { base: 'HEAD~1', dirty: true },
+      dir,
+      recorder(['npm run test']).run,
+    )
+
+    expect([clean.success, dirty.success, failing.success]).toEqual([
+      true,
+      true,
+      false,
+    ])
 
     expect(clean.steps.find((step) => step.name === 'test')?.status).toBe(
       'skipped',

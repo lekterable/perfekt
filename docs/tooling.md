@@ -50,6 +50,7 @@ The code conventions block that repos carry in `AGENTS.md` (synced by [Synapse](
 | Use a library where custom code is risky | review |
 | Before writing a file | review |
 | Validate outside data | review |
+| Before matching text | review |
 | Write our own config and data files as JSON | review |
 | Give every CLI | review |
 | Put tests next to the code | review |

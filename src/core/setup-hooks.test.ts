@@ -55,16 +55,34 @@ describe('setupHooks', () => {
     })
   })
 
-  it('should run the installed perfekt when it is a dependency', () => {
+  it.each([
+    [
+      'installed',
+      { 'node_modules/.bin/perfekt': '#!/bin/sh\necho "installed $*"\n' },
+      'installed lint --edit MSG',
+    ],
+    ['not installed yet', {}, 'npx --yes perfekt@4 lint --edit MSG'],
+  ])('should run the right perfekt when it is %s', (_state, files, output) => {
     const dir = makeRepo({
+      // perfekt listed but maybe not installed: the case the old hook got wrong
       'package.json': '{"devDependencies":{"perfekt":"4.1.0"}}',
+      'bin/npx': '#!/bin/sh\necho "npx $*"\n',
+      ...files,
+    })
+    ;['bin/npx', ...Object.keys(files)].forEach((file) => {
+      fs.chmodSync(path.join(dir, file), 0o755)
     })
 
     setupHooks({ dir, major: '4' })
 
-    expect(read(dir, '.githooks/commit-msg')).toContain(
-      'npx --no -- perfekt lint --edit "$1"',
-    )
+    expect(
+      execFileSync('.githooks/commit-msg', ['MSG'], {
+        cwd: dir,
+        env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}` },
+      })
+        .toString()
+        .trim(),
+    ).toBe(output)
   })
 
   it('should keep an existing prepare script and say what other clones need', () => {

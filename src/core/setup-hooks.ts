@@ -13,20 +13,14 @@ const readPackageJson = (dir: string) => {
   }
 }
 
-const hasPerfekt = (packageJson: unknown) =>
-  typeof packageJson === 'object' &&
-  packageJson !== null &&
-  ['dependencies', 'devDependencies'].some(
-    (field) =>
-      (packageJson as Record<string, Record<string, string> | undefined>)[field]
-        ?.perfekt,
-  )
-
-// A repo with perfekt installed runs its own copy; any other one fetches the same major through npx.
-export const getCommitMsgHook = (installed: boolean, major: string) =>
+// The repo's own perfekt starts fastest; before an install, or in a repo without it, npx runs the same major.
+const getCommitMsgHook = (major: string) =>
   `#!/bin/sh
 # Lints each commit message with perfekt's shared commit rules
-exec npx ${installed ? '--no -- perfekt' : `--yes perfekt@${major}`} lint --edit "$1"
+if [ -x node_modules/.bin/perfekt ]; then
+  exec node_modules/.bin/perfekt lint --edit "$1"
+fi
+exec npx --yes perfekt@${major} lint --edit "$1"
 `
 
 const setGitHooksPath = (dir: string) => {
@@ -62,10 +56,7 @@ const setupHooks = (options: SetupHooksOptions): SetupHooksResult => {
   }
 
   fs.mkdirSync(path.join(dir, hooksDir), { recursive: true })
-  fs.writeFileSync(
-    path.join(dir, hookPath),
-    getCommitMsgHook(hasPerfekt(packageJson), major),
-  )
+  fs.writeFileSync(path.join(dir, hookPath), getCommitMsgHook(major))
   fs.chmodSync(path.join(dir, hookPath), 0o755)
 
   if (husky) {

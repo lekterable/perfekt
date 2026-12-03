@@ -64,7 +64,7 @@ describe('setupHooks', () => {
     ['not installed yet', {}, 'npx --yes perfekt@4 lint --edit MSG'],
   ])('should run the right perfekt when it is %s', (_state, files, output) => {
     const dir = makeRepo({
-      'package.json': '{"devDependencies":{"perfekt":"4.1.0"}}',
+      'package.json': '{}',
       'bin/npx': '#!/bin/sh\necho "npx $*"\n',
       ...files,
     })

@@ -14,7 +14,7 @@ const readPackageJson = (dir: string) => {
 }
 
 // The repo's own perfekt starts fastest; before an install, or in a repo without it, npx runs the same major.
-export const getCommitMsgHook = (major: string) =>
+const getCommitMsgHook = (major: string) =>
   `#!/bin/sh
 # Lints each commit message with perfekt's shared commit rules
 if [ -x node_modules/.bin/perfekt ]; then

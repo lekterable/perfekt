@@ -20,7 +20,7 @@ perfekt 4 replaces commitlint with the built-in [`perfekt lint`](documentation.m
 ## Commit linting
 
 1. Delete `commitlint.config.cjs` and remove `@commitlint/cli` and `@commitlint/config-conventional` from `devDependencies`. The `perfekt/commitlint` export is gone.
-2. Replace the commitlint line in `.husky/commit-msg` by running `perfekt setup hooks --force`, which writes a hook that runs the installed perfekt (or `npx` before an install). If pull request title checks are enough, delete the hook instead, and drop `husky` and its `prepare` script when nothing else uses them.
+2. Run `perfekt setup hooks --force` to replace `.husky/commit-msg` with perfekt's hook, which runs the installed perfekt (or `npx` before an install). It rewrites the whole file, so add back any other lines the hook had. If pull request title checks are enough, delete the hook instead, and drop `husky` and its `prepare` script when nothing else uses them.
 3. Keep `.github/workflows/commitlint.yml` as it is. The shared workflow it calls already runs `perfekt lint`'s rules.
 
 ## Config

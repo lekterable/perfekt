@@ -80,7 +80,7 @@ Lints a commit message or pull request title with the shared rules, read from th
 
 Add a scope only when it narrows the change to one area (`fix(seo): ...`); leave it out for repo-wide changes.
 
-To lint local commits too, add a `commit-msg` hook that runs `npx --no -- perfekt lint --edit "$1"`.
+To lint local commits too, run `perfekt setup hooks`: it adds a `commit-msg` hook that runs `perfekt lint --edit "$1"`.
 
 Options:
 
@@ -182,7 +182,7 @@ Options:
 
 Usage: `perfekt setup hooks [options]`
 
-Writes a `commit-msg` hook that runs `perfekt lint --edit` on every commit, so a message that breaks the rules is rejected before it is made. A repo with `perfekt` in its dependencies runs that copy; any other repo runs `npx --yes perfekt@<major>`.
+Writes a `commit-msg` hook that runs `perfekt lint --edit` on every commit, so a message that breaks the rules is rejected before it is made. The hook runs the repo's installed `node_modules/.bin/perfekt` when there is one, since it starts several times faster, and otherwise `npx --yes perfekt@<major>`, so it still works before `pnpm install` and in repos without perfekt.
 
 - In a repo with a `.husky/` folder, the hook goes in `.husky/commit-msg` and husky runs it.
 - Otherwise it goes in `.githooks/commit-msg`, and git's `core.hooksPath` is set to `.githooks` in this clone. When `package.json` has no `prepare` script, setup adds `git config core.hooksPath .githooks` as one, so every other clone picks the hook up on install. When it already has one, setup leaves it alone and prints the command to add to it.

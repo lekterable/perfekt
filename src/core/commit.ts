@@ -1,5 +1,4 @@
-import semver from 'semver'
-import { NOTE } from './lint'
+import { isVersion, NOTE } from './lint'
 
 class Commit {
   #commit: string
@@ -82,6 +81,6 @@ class Commit {
 export const isReleaseCommit = (commit: Commit) =>
   commit.type === 'chore' &&
   commit.scope?.toLowerCase() === 'release' &&
-  Boolean(semver.valid(commit.message))
+  isVersion(commit.message)
 
 export default Commit

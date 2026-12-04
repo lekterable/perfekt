@@ -45,22 +45,18 @@ class Git {
     }
   }
 
+  /** The newest `chore(release): <version>` commit; release-scoped chores with another subject are skipped. */
   get latestReleaseCommit() {
-    const commit = execFile('git', [
+    return execFile('git', [
       'log',
       '--format=%H %s',
       '--grep=^chore(release): ',
-      '-n',
-      '1',
     ])
       .toString()
-      .trimEnd()
-
-    if (!commit) return undefined
-
-    const parsed = new Commit(commit)
-
-    return isReleaseCommit(parsed) ? parsed : undefined
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => new Commit(line))
+      .find(isReleaseCommit)
   }
 
   /** The newer of the latest tag and the latest release commit: the commit wins only when the tag is behind it. */

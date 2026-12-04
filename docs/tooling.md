@@ -26,7 +26,7 @@ The config also enforces the house code conventions:
 | No one-letter names | Variables, parameters, destructured names and `catch` bindings need a real name, in either case: `person`, not `p`; `(left, right)`, not `(a, b)`; `index`, not `i`; `const T = 1` too. Type parameters (`T`), `_` and imports (`import { z } from 'zod'`, `import * as R from 'remeda'`, `import z = require('zod')`) are allowed. | GritQL plugin `biome/name.grit` |
 | No real waits in tests | In `**/*.test.*` and `**/tests/**`, the `setTimeout` and `setInterval` globals and `timers` and `timers/promises` imports (with or without `node:`, including `import x = require(...)`) are errors: use your test runner's fake timers (`vi.useFakeTimers()` in Vitest, `mock.timers.enable()` in node:test) or await the event itself (`vi.waitFor()`, a process exit, a promise). A type-only `typeof setTimeout` is flagged too: write `typeof globalThis.setTimeout` instead, as the message says. There is no exemption; a rare real need gets a `// biome-ignore` comment with its reason. | Biome core rules `style/noRestrictedGlobals` and `style/noRestrictedImports` in the test override |
 | No focused tests | `.only` on `it`, `test` or `describe` is an error, so a debugging focus never lands on a branch and skips the rest of the suite. | Biome core rule `suspicious/noFocusedTests` |
-| No shell `exec` / `execSync` | Importing `exec` or `execSync` from `node:child_process` or `child_process` is an error: pass an argument array to `execFile`, `execFileSync`, `spawn` or `spawnSync` instead. | Biome core rule `style/noRestrictedImports` |
+| No shell `exec` / `execSync` | A named import of `exec` or `execSync` from `node:child_process` or `child_process` is an error (default and namespace imports aren't caught): pass an argument array to `execFile`, `execFileSync`, `spawn` or `spawnSync` instead. | Biome core rule `style/noRestrictedImports` |
 | Tests remove their temp folders | In the same files, a file that calls `mkdtemp` or `mkdtempSync` must also call `rm`, `rmSync`, `rmdir` or `rmdirSync` (in an `after` hook or a `finally`), or every run leaves folders behind. It checks the file, not each folder; a shared helper whose callers remove the folder says so in a `biome-ignore lint/plugin/temp` comment. | GritQL plugin `biome/temp.grit` |
 | `style/useConsistentTypeDefinitions` | `type` instead of `interface`. | Biome core rule |
 
@@ -206,4 +206,4 @@ publish:
     # set up your package manager, build and publish
 ```
 
-The release needs at least one earlier tag or `chore(release):` commit to know where the unreleased changes start, and the branch must accept pushes from `github-actions[bot]`.
+The release needs at least one earlier tag or `chore(release): <version>` commit (such as `chore(release): 1.2.3`, optionally with `[skip ci]`) to know where the unreleased changes start, and the branch must accept pushes from `github-actions[bot]`.

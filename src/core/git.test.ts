@@ -8,10 +8,6 @@ const execFileMock = vi.mocked(execFile)
 const releaseCommit = (version: string) =>
   `60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): ${version}`
 
-const fail = () => {
-  throw new Error('git failed')
-}
-
 describe('Git', () => {
   let git: Git
 
@@ -20,7 +16,9 @@ describe('Git', () => {
   })
 
   it('should return `undefined` as the latest tag when git cannot describe one', () => {
-    execFileMock.mockImplementationOnce(fail)
+    execFileMock.mockImplementationOnce(() => {
+      throw new Error('git failed')
+    })
 
     expect(git.latestTag).toBe(undefined)
   })
@@ -31,6 +29,19 @@ describe('Git', () => {
     )
 
     expect(git.latestReleaseCommit).toBe(undefined)
+  })
+
+  it('should find an older release commit behind a newer non-version release chore', () => {
+    execFileMock.mockReturnValueOnce(
+      [
+        '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): prepare next version',
+        '6b83b6ab0f7d6e2bdf4f1794dc3d3e2df59a7d45 chore(release): 1.0.0',
+      ].join('\n'),
+    )
+
+    expect(git.latestReleaseCommit?.hash).toBe(
+      '6b83b6ab0f7d6e2bdf4f1794dc3d3e2df59a7d45',
+    )
   })
 
   describe('get latestRelease', () => {

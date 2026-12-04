@@ -113,6 +113,10 @@ describe('isReleaseCommit', () => {
       '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(Release): v1.2.3-rc.1',
       true,
     ],
+    [
+      '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): 1.2.3 [skip ci]',
+      true,
+    ],
     ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 fix(release): 1.2.3', false],
     ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 feat(release): 1.2.3', false],
     [

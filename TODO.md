@@ -19,6 +19,8 @@
   published under the matching npm dist-tag.
 - [ ] Snapshot versions: `perfekt release new --snapshot canary` gives a throwaway version with a date or
   sha (`4.5.0-canary.<sha>`) for trying a change in another repo, without a release commit or tag.
+- [ ] `perfekt release` on Windows: `npm`, `pnpm` and `yarn version` now run through `execFile` with
+  no shell, which can't start their `.cmd` shims; resolve the shim or say which command to run by hand.
 
 ## Monorepos
 
@@ -62,3 +64,8 @@ stay the fast path. Single-package repos keep working as they do now.
   version bump, since an earlier one is an unused suppression. With `biome/temp.grit`, add the
   cleanup (or a `biome-ignore` that names who removes the folder) to each test file it flags in
   that bump.
+- [ ] Roll out the `noFocusedTests`, `exec`/`execSync` import and production double-cast rules once a
+  perfekt release ships them: in each repo that extends `perfekt/biome`, move shell `exec` calls to
+  `execFile` with an argument array and replace `as unknown as` casts outside tests before taking it.
+- [ ] Catch default and namespace `child_process` imports (`import cp from 'node:child_process'`,
+  then `cp.execSync(...)`) in `perfekt/biome`; `noRestrictedImports` only sees named imports.

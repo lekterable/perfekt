@@ -1,3 +1,4 @@
+import semver from 'semver'
 import { NOTE } from './lint'
 
 class Commit {
@@ -77,5 +78,10 @@ class Commit {
     return this.#scope
   }
 }
+
+export const isReleaseCommit = (commit: Commit) =>
+  commit.type === 'chore' &&
+  commit.scope?.toLowerCase() === 'release' &&
+  Boolean(semver.valid(commit.message))
 
 export default Commit

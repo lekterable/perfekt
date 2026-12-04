@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import type { MockInstance } from 'vitest'
-import exec from '~utils/misc/exec'
+import { execFile } from '~utils/misc/exec'
 import * as writeFile from '../utils/misc/write-file'
 import { CI_WORKFLOW_PATH, getCiWorkflow } from './commits'
 import setupCi from './setup-ci'
@@ -16,8 +16,9 @@ describe('setup-ci', () => {
   beforeEach(() => {
     writeFileSpy = vi.spyOn(writeFile, 'default').mockResolvedValue()
     fsMock.existsSync.mockReturnValue(false)
-    vi.mocked(exec).mockImplementation((command: string) =>
-      command.includes('origin/HEAD') ? 'origin/main' : '',
+    vi.mocked(execFile).mockImplementation(
+      (_command: string, args: readonly string[]) =>
+        args.includes('refs/remotes/origin/HEAD') ? 'origin/main' : '',
     )
   })
 

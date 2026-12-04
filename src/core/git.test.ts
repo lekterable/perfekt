@@ -1,12 +1,16 @@
-import exec from '../utils/misc/exec'
+import { execFile } from '../utils/misc/exec'
 import Git from './git'
 
 vi.mock('../utils/misc/exec')
 
-const execMock = vi.mocked(exec)
+const execFileMock = vi.mocked(execFile)
 
 const releaseCommit = (version: string) =>
   `60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): ${version}`
+
+const fail = () => {
+  throw new Error('git failed')
+}
 
 describe('Git', () => {
   let git: Git
@@ -16,23 +20,29 @@ describe('Git', () => {
   })
 
   it('should return `undefined` as the latest tag when git cannot describe one', () => {
-    execMock.mockImplementationOnce(() => {
-      throw new Error('fatal: No names found, cannot describe anything.')
-    })
+    execFileMock.mockImplementationOnce(fail)
 
     expect(git.latestTag).toBe(undefined)
+  })
+
+  it('should ignore a release-scoped chore whose subject is not a semver version', () => {
+    execFileMock.mockReturnValueOnce(
+      '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): prepare next version',
+    )
+
+    expect(git.latestReleaseCommit).toBe(undefined)
   })
 
   describe('get latestRelease', () => {
     it.each([
       [
         'the tag when there is no release commit',
-        ['1.2.0', undefined],
+        ['1.2.0', ''],
         { ref: '1.2.0', version: '1.2.0' },
       ],
       [
         'the release commit when there is no tag',
-        [undefined, releaseCommit('1.1.0')],
+        ['', releaseCommit('1.1.0')],
         { ref: '60a2d0a9b503d6c8bd0209ac4971dae463c67b34', version: '1.1.0' },
       ],
       [
@@ -41,7 +51,7 @@ describe('Git', () => {
           '1.0.0',
           releaseCommit('1.1.0'),
           '6b83b6ab0f7d6e2bdf4f1794dc3d3e2df59a7d45',
-          'true',
+          '',
         ],
         { ref: '60a2d0a9b503d6c8bd0209ac4971dae463c67b34', version: '1.1.0' },
       ],
@@ -60,12 +70,20 @@ describe('Git', () => {
           '1.1.0',
           releaseCommit('1.0.0'),
           '6b83b6ab0f7d6e2bdf4f1794dc3d3e2df59a7d45',
-          'false',
+          new Error('not an ancestor'),
         ],
         { ref: '1.1.0', version: '1.1.0' },
       ],
     ])('should return %s', (_label, outputs, expected) => {
-      outputs.forEach((output) => execMock.mockReturnValueOnce(output))
+      outputs.forEach((output) => {
+        if (output instanceof Error) {
+          execFileMock.mockImplementationOnce(() => {
+            throw output
+          })
+        } else {
+          execFileMock.mockReturnValueOnce(output)
+        }
+      })
 
       expect(git.latestRelease).toEqual(expected)
     })
@@ -75,16 +93,16 @@ describe('Git', () => {
     it.each([
       [
         undefined,
-        'git log --format="%H %s%n%b%x1e"',
+        ['log', '--format=%H %s%n%b%x1e'],
         "Couldn't find any commits.",
       ],
       [
         '0.1.0',
-        'git log --format="%H %s%n%b%x1e" 0.1.0..',
+        ['log', '--format=%H %s%n%b%x1e', '0.1.0..'],
         "Couldn't find any commits since `0.1.0`.",
       ],
-    ])('should read commits since %j', (from, command, error) => {
-      execMock.mockReturnValueOnce(
+    ])('should read commits since %j', (from, args, error) => {
+      execFileMock.mockReturnValueOnce(
         'd0e72481e9b9dc2bed8e495b8943d2d90399db32 fix: drop the legacy endpoint\n\nBREAKING CHANGE: /v1 is gone\n\x1e\n73f2ecbf494ed97fcf34fce833014241fe74a6b6 chore(release): 1.2.0\n\x1e\n',
       )
 
@@ -96,15 +114,15 @@ describe('Git', () => {
         { message: 'drop the legacy endpoint', isBreaking: true },
         { message: '1.2.0', isBreaking: false },
       ])
-      expect(execMock).toHaveBeenCalledWith(command)
+      expect(execFileMock).toHaveBeenCalledWith('git', args)
 
-      execMock.mockReturnValueOnce(undefined)
+      execFileMock.mockReturnValueOnce('')
       expect(() => git.getCommits(from)).toThrow(error)
     })
   })
 
   it('should not get unreleased commits without a tag or release commit', () => {
-    execMock.mockReturnValueOnce(undefined).mockReturnValueOnce(undefined)
+    execFileMock.mockReturnValueOnce('').mockReturnValueOnce('')
 
     expect(() => git.getUnreleasedCommits()).toThrow(
       "Couldn't get unreleased commits without an existing tag or release commit.",

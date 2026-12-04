@@ -90,6 +90,35 @@ describe('groupCommits', () => {
     ])
   })
 
+  it('should group release-scoped fixes, features and non-semver chores instead of creating release headings', () => {
+    const grouped = groupCommits(
+      [
+        createCommit(
+          'd0d85051e1f3a5c7b9d1e3f5a7c9b1d3e5f7a9c1 fix(release): read breaking footers and any scope in commits',
+        ),
+        createCommit(
+          'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0 feat(release): support dry-run summaries',
+        ),
+        createCommit(
+          'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1 chore(release): prepare next release notes',
+        ),
+        createCommit(
+          '73f2ecbf494ed97fcf34fce833014241fe74a6b6 chore(release): 1.2.0',
+        ),
+      ],
+      createConfig(),
+    )
+
+    expect(summarizeGroupedCommits(grouped)).toEqual([
+      {
+        fix: ['read breaking footers and any scope in commits'],
+        feat: ['support dry-run summaries'],
+        misc: ['prepare next release notes'],
+      },
+      { release: '1.2.0' },
+    ])
+  })
+
   it('should separate breaking changes from regular groups', () => {
     const grouped = groupCommits(
       [

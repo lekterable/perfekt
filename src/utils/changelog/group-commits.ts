@@ -1,4 +1,5 @@
 import type Commit from '~core/commit'
+import { isReleaseCommit } from '~core/commit'
 import type { Config, GroupedCommits } from '~types'
 
 const getExistingGroup = (value: Commit | Commit[] | undefined) =>
@@ -18,7 +19,7 @@ const groupCommits = (commits: Commit[], config: Config): GroupedCommits =>
         if (normalizedScope && config.ignoredScopes.includes(normalizedScope))
           return [...grouped]
 
-        if (normalizedScope === 'release') {
+        if (isReleaseCommit(commit)) {
           const isLatest = Object.keys(group).length === 0
           const release = { release: commit }
 

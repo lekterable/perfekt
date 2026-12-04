@@ -2,14 +2,13 @@ import fs from 'node:fs'
 import type { MockInstance } from 'vitest'
 import { createConfig } from '~testing/fixtures'
 import { resolveReadFile, resolveWriteFile } from '~testing/fs'
-import exec, { execFile } from '~utils/misc/exec'
+import { execFile } from '~utils/misc/exec'
 import Perfekt from './perfekt'
 
 vi.mock('node:fs')
 vi.mock('~utils/misc/exec')
 
 const fsMock = vi.mocked(fs)
-const execMock = vi.mocked(exec)
 const execFileMock = vi.mocked(execFile)
 
 const mockLog = [
@@ -53,11 +52,11 @@ const releaseNotes = `## Features
 const expectedChangelog = `# 2.2.2\n\n${releaseNotes}`
 
 // git describe twice (latestTag, then latestRelease), the release commit lookup, then the log.
-const mockGitLog = (tag: string | undefined = '2.2.2') =>
-  execMock
+const mockGitLog = (tag = '2.2.2') =>
+  execFileMock
     .mockReturnValueOnce(tag)
     .mockReturnValueOnce(tag)
-    .mockReturnValueOnce(undefined)
+    .mockReturnValueOnce('')
     .mockReturnValueOnce(mockLog)
 
 const mockWorkspace = (
@@ -75,7 +74,7 @@ const mockWorkspace = (
     .mockImplementationOnce(resolveReadFile('{ "version": "1.2.0" }'))
     .mockImplementationOnce(resolveReadFile(existingChangelog))
   fsMock.writeFile.mockImplementation(resolveWriteFile())
-  execMock.mockReturnValue('')
+  execFileMock.mockReturnValue('')
 }
 
 describe('Perfekt', () => {
@@ -95,34 +94,36 @@ describe('Perfekt', () => {
     })
 
     it.each([
-      ['by latest tag', {}, 'git log --format="%H %s%n%b%x1e" 2.2.2..'],
-      ['from the root', { root: true }, 'git log --format="%H %s%n%b%x1e"'],
+      ['by latest tag', {}, ['log', '--format=%H %s%n%b%x1e', '2.2.2..']],
+      ['from the root', { root: true }, ['log', '--format=%H %s%n%b%x1e']],
       [
         'from an explicit commit',
         { from: '4e02179c' },
-        'git log --format="%H %s%n%b%x1e" 4e02179c..',
+        ['log', '--format=%H %s%n%b%x1e', '4e02179c..'],
       ],
     ])(
       'should render the changelog %s',
-      async (_label, options, expectedLogCommand) => {
+      async (_label, options, expectedLogArgs) => {
         mockGitLog()
 
         await perfekt.changelog('2.2.2', options)
 
-        expect(execMock).toHaveBeenCalledWith(expectedLogCommand)
+        expect(execFileMock).toHaveBeenCalledWith('git', expectedLogArgs)
         expect(stdoutSpy).toHaveBeenCalledTimes(1)
         expect(stdoutSpy).toHaveBeenCalledWith(expectedChangelog)
       },
     )
 
     it('should return silent changelog results without a tag and serialize release groups', async () => {
-      execMock
-        .mockReturnValueOnce(undefined)
-        .mockReturnValueOnce(undefined)
-        .mockReturnValueOnce(undefined)
+      execFileMock
+        .mockReturnValueOnce('')
+        .mockReturnValueOnce('')
+        .mockReturnValueOnce('')
         .mockReturnValueOnce(
           [
             '73f2ecbf494ed97fcf34fce833014241fe74a6b6 chore(release): 1.2.0',
+            'd0d85051e1f3a5c7b9d1e3f5a7c9b1d3e5f7a9c1 fix(release): read breaking footers',
+            'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0 feat(release): support dry-run summaries',
             'a357a61a4197d01201a84b9ae7ed7f447e16c7d7 feat!: make no-commits error more specific',
             '8c56a8d694955eb02d665f9e78a95cd076e8fcf5 Add a new feature',
           ].join('\n\x1e\n'),
@@ -137,17 +138,21 @@ describe('Perfekt', () => {
         from: undefined,
         root: false,
         write: false,
-        commitCount: 3,
+        commitCount: 5,
         commits: [
-          { type: 'chore', scope: 'release' },
-          { type: 'feat', isBreaking: true },
-          { type: undefined, scope: undefined },
+          { type: 'chore', scope: 'release', isRelease: true },
+          { type: 'fix', scope: 'release', isRelease: false },
+          { type: 'feat', scope: 'release', isRelease: false },
+          { type: 'feat', isBreaking: true, isRelease: false },
+          { type: undefined, scope: undefined, isRelease: false },
         ],
         groups: [
           {
             release: { message: '1.2.0', isRelease: true },
             sections: [
               { key: 'breaking', title: '## BREAKING', change: 'major' },
+              { key: 'feat', title: '## Features', change: 'minor' },
+              { key: 'fix', title: '## Fixes', change: 'patch' },
               { key: 'misc', title: '## Misc', change: undefined },
             ],
           },
@@ -171,14 +176,14 @@ describe('Perfekt', () => {
 - init :seedling: afdc5f4f
 `),
       )
-      execMock
+      execFileMock
         .mockReturnValueOnce('1.0.0')
         .mockReturnValueOnce('1.0.0')
         .mockReturnValueOnce(
           '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): 1.1.0',
         )
         .mockReturnValueOnce('6b83b6ab0f7d6e2bdf4f1794dc3d3e2df59a7d45')
-        .mockReturnValueOnce('true')
+        .mockReturnValueOnce('')
         .mockReturnValueOnce(
           [
             '29d6eb7f00000000000000000000000000000000 chore: add release script',
@@ -239,15 +244,20 @@ describe('Perfekt', () => {
 
       const result = await perfekt.release('2.2.2', {})
 
-      expect(execMock).toHaveBeenCalledWith(
-        'git log --format="%H %s%n%b%x1e" 1.2.0..',
-      )
+      expect(execFileMock).toHaveBeenCalledWith('git', [
+        'log',
+        '--format=%H %s%n%b%x1e',
+        '1.2.0..',
+      ])
       expect(fsMock.writeFile.mock.calls[0]?.[1]).toBe(
         `${expectedChangelog}\n${existingChangelog}`,
       )
-      expect(execMock).toHaveBeenCalledWith(
-        "git commit --no-verify -m 'chore(release): 2.2.2'",
-      )
+      expect(execFileMock).toHaveBeenCalledWith('git', [
+        'commit',
+        '--no-verify',
+        '-m',
+        'chore(release): 2.2.2',
+      ])
       expect(execFileMock).toHaveBeenCalledWith('git', [
         'tag',
         '-a',
@@ -272,31 +282,41 @@ describe('Perfekt', () => {
       [
         'pnpm' as const,
         'pnpm-lock.yaml',
-        'pnpm version 2.2.2 --no-git-tag-version --no-git-checks',
+        [
+          'pnpm',
+          ['version', '2.2.2', '--no-git-tag-version', '--no-git-checks'],
+        ] as const,
       ],
       [
         'npm' as const,
         'package-lock.json',
-        'npm version 2.2.2 --no-git-tag-version',
+        ['npm', ['version', '2.2.2', '--no-git-tag-version']] as const,
       ],
       [
         'yarn' as const,
         'yarn.lock',
-        'yarn version --new-version 2.2.2 --no-git-tag-version',
+        [
+          'yarn',
+          ['version', '--new-version', '2.2.2', '--no-git-tag-version'],
+        ] as const,
       ],
     ])(
       'should bump and commit the %s lockfile',
-      async (manager, lockfile, versionCommand) => {
+      async (manager, lockfile, [command, args]) => {
         fsMock.readFile.mockReset()
         mockWorkspace(['CHANGELOG.md', 'package.json', lockfile], manager)
         mockGitLog('1.2.0')
 
         const result = await perfekt.release('2.2.2', {})
 
-        expect(execMock).toHaveBeenCalledWith(versionCommand)
-        expect(execMock).toHaveBeenCalledWith(
-          `git add CHANGELOG.md package.json ${lockfile}`,
-        )
+        expect(execFileMock).toHaveBeenCalledWith(command, args)
+        expect(execFileMock).toHaveBeenCalledWith('git', [
+          'add',
+          '--',
+          'CHANGELOG.md',
+          'package.json',
+          lockfile,
+        ])
         expect(result.packageManager).toBe(manager)
         expect(result.files).toEqual(['CHANGELOG.md', 'package.json', lockfile])
       },
@@ -307,27 +327,30 @@ describe('Perfekt', () => {
 
       await perfekt.release('2.2.2', { from: '4e02179c' })
 
-      expect(execMock).toHaveBeenCalledWith(
-        'git log --format="%H %s%n%b%x1e" 4e02179c..',
-      )
+      expect(execFileMock).toHaveBeenCalledWith('git', [
+        'log',
+        '--format=%H %s%n%b%x1e',
+        '4e02179c..',
+      ])
     })
 
     it('should return a release plan without changing files or git when dryRun is enabled', async () => {
-      execMock
+      execFileMock
         .mockReturnValueOnce('1.2.0')
-        .mockReturnValueOnce(undefined)
+        .mockReturnValueOnce('')
         .mockReturnValueOnce(mockLog)
       mockGitLog('1.2.0')
       // A dirty tree must not matter for a plan.
-      execMock.mockReturnValue(' M README.md')
+      execFileMock.mockReturnValue(' M README.md')
 
       const result = await perfekt.release('new', { dryRun: true })
 
       expect(fsMock.writeFile).not.toHaveBeenCalled()
-      expect(execFileMock).not.toHaveBeenCalled()
       expect(
-        execMock.mock.calls.filter(([command]) =>
-          /^git (add|commit|status)|version/.test(command),
+        execFileMock.mock.calls.filter(
+          ([command, args]) =>
+            command !== 'git' ||
+            ['add', 'commit', 'tag', 'status'].includes(args[0] ?? ''),
         ),
       ).toEqual([])
       expect(result).toMatchObject({
@@ -345,14 +368,20 @@ describe('Perfekt', () => {
 
     it('should throw before writing files when the working tree is dirty', async () => {
       mockGitLog('1.2.0')
-      execMock.mockReturnValueOnce(' M README.md')
+      execFileMock.mockReturnValueOnce(' M README.md')
 
       await expect(perfekt.release('2.2.2', {})).rejects.toThrow(
         'Working tree must be clean before creating a release.',
       )
 
       expect(fsMock.writeFile).not.toHaveBeenCalled()
-      expect(execFileMock).not.toHaveBeenCalled()
+      expect(
+        execFileMock.mock.calls.filter(
+          ([command, args]) =>
+            command !== 'git' ||
+            ['add', 'commit', 'tag'].includes(args[0] ?? ''),
+        ),
+      ).toEqual([])
     })
   })
 })

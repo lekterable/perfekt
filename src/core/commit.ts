@@ -1,4 +1,4 @@
-import { NOTE } from './lint'
+import { isVersion, NOTE } from './lint'
 
 class Commit {
   #commit: string
@@ -77,5 +77,10 @@ class Commit {
     return this.#scope
   }
 }
+
+export const isReleaseCommit = (commit: Commit) =>
+  commit.type === 'chore' &&
+  commit.scope?.toLowerCase() === 'release' &&
+  isVersion(commit.message)
 
 export default Commit

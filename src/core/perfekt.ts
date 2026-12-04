@@ -18,6 +18,7 @@ import {
 } from '~utils'
 import Changelog from './changelog'
 import type Commit from './commit'
+import { isReleaseCommit } from './commit'
 import Git from './git'
 import Release from './release'
 
@@ -45,7 +46,7 @@ class Perfekt {
       scope: commit.scope,
       message: commit.message,
       isBreaking: Boolean(commit.isBreaking),
-      isRelease: commit.scope?.toLowerCase() === 'release',
+      isRelease: isReleaseCommit(commit),
     }
   }
 

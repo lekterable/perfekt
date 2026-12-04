@@ -21,6 +21,9 @@
   sha (`4.5.0-canary.<sha>`) for trying a change in another repo, without a release commit or tag.
 - [ ] `perfekt release` on Windows: `npm`, `pnpm` and `yarn version` now run through `execFile` with
   no shell, which can't start their `.cmd` shims; resolve the shim or say which command to run by hand.
+- [ ] A `chore(release): 1.2.3 [skip ci]` commit's version is read as `1.2.3 [skip ci]` in
+  `latestRelease` (`src/core/git.ts`) and the changelog heading (`generate-changelog.ts`); strip the
+  skip marker once and use the clean version in both.
 
 ## Monorepos
 

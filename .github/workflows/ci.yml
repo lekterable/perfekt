@@ -64,21 +64,25 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       # The squash-merge commit is the PR title, so lint it in this job instead of a second one.
-      # Callers lint with perfekt's master rules, as the commitlint workflow does; perfekt's own
-      # pull requests lint with their own. lint.ts imports nothing, so Node runs it as is.
+      # Callers lint with the workflow's pinned SHA, as the commitlint workflow does; perfekt's own
+      # pull requests lint with their own head commit. lint.ts imports nothing, so Node runs it as is.
+      - name: Check out commit rules
+        if: github.event_name == 'pull_request' && matrix.node == fromJSON(inputs.node-versions || '["26"]')[0]
+        uses: actions/checkout@v7
+        with:
+          repository: lekterable/perfekt
+          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || github.workflow_sha }}
+          path: .perfekt-lint
+          sparse-checkout: src/core/lint.ts
+          sparse-checkout-cone-mode: false
       - name: PR title
         if: github.event_name == 'pull_request' && matrix.node == fromJSON(inputs.node-versions || '["26"]')[0]
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-          OWN: ${{ github.repository == 'lekterable/perfekt' }}
         run: |
-          rules="$GITHUB_WORKSPACE/src/core/lint.ts"
-          if [ "$OWN" != true ]; then
-            rules="$RUNNER_TEMP/lint.ts"
-            curl -fsSL --retry 3 https://raw.githubusercontent.com/lekterable/perfekt/master/src/core/lint.ts -o "$rules"
-          fi
-          RULES="$rules" node --no-warnings --input-type=module -e '
-            const { formatLint, lintMessage } = await import(process.env.RULES)
+          trap 'rm -rf .perfekt-lint' EXIT
+          node --no-warnings --input-type=module -e '
+            import { formatLint, lintMessage } from "./.perfekt-lint/src/core/lint.ts"
             const title = process.env.PR_TITLE
             const result = lintMessage(title)
             console.log(formatLint(title, result))

@@ -31,8 +31,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: lekterable/perfekt
-          # perfekt's own PRs lint against their own rules; callers use master
-          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || 'master' }}
+          # perfekt's own PRs lint against their own rules; callers use the workflow's pinned SHA
+          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || github.workflow_sha }}
           path: perfekt
           sparse-checkout: src/core/lint.ts
           sparse-checkout-cone-mode: false

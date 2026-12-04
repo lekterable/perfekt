@@ -65,16 +65,20 @@ jobs:
           cache: pnpm
       # The squash-merge commit is the PR title, so lint it in this job instead of a second one.
       # Callers lint with the workflow's pinned SHA, as the commitlint workflow does; perfekt's own
-      # pull requests lint with their own head commit. lint.ts imports nothing, so Node runs it as is.
+      # pull requests lint with their own head commit. lint.ts imports nothing, and package.json
+      # keeps Node in ESM mode even when the caller repo sets "type": "commonjs".
       - name: Check out commit rules
         if: github.event_name == 'pull_request' && matrix.node == fromJSON(inputs.node-versions || '["26"]')[0]
         uses: actions/checkout@v7
         with:
           repository: lekterable/perfekt
-          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || github.workflow_sha }}
+          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || job.workflow_sha }}
           path: .perfekt-lint
-          sparse-checkout: src/core/lint.ts
+          sparse-checkout: |
+            /package.json
+            /src/core/lint.ts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: PR title
         if: github.event_name == 'pull_request' && matrix.node == fromJSON(inputs.node-versions || '["26"]')[0]
         env:

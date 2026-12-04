@@ -107,7 +107,7 @@ Usage: `perfekt ci [options]`
 Runs the shared CI steps on your machine, for when GitHub Actions can't (no minutes left on a private repo) or before you push:
 
 1. `install`, with the lockfile frozen: `npm ci`, `pnpm install` with `CI=true`, `yarn install --frozen-lockfile` (`--immutable` on Yarn 2+) or `bun install --frozen-lockfile`. The package manager comes from `packageManager`, then the lockfile.
-2. `commits`, which lints every commit since the base branch with [`perfekt lint`](#lint), or only the pull request title with `--title`. These are the rules of the perfekt version you have installed; the shared workflow reads perfekt's `master`.
+2. `commits`, which lints every commit since the base branch with [`perfekt lint`](#lint), or only the pull request title with `--title`. These are the rules of the perfekt version you have installed; the shared workflows read the rules from their own commit SHA (`job.workflow_sha`, or the pull request head on `perfekt` itself).
 3. `lint`, `typecheck`, `test` and `build`, each only when `package.json` has that script.
 
 Every step runs with `CI=true`, like on GitHub Actions. It stops at the first failing step, prints the end of its output, and exits 1.
@@ -164,7 +164,7 @@ Options:
 
 Usage: `perfekt setup commits [options]`
 
-Writes `.github/workflows/commitlint.yml`, which lints pull request titles by calling the shared `lekterable/perfekt/.github/workflows/commitlint.yml@master` workflow. That workflow runs `perfekt lint`'s rules straight from perfekt's `master` with Node 26, so it installs nothing and title rules change everywhere at once. The `pull_request` filter uses the detected default branch when git exposes one. It runs on `opened`, `edited` and `reopened`, so a push to the pull request does not lint the title again. When a workflow in `.github/workflows` already calls the shared CI, which lints the title on every run, it runs on `edited` only. A YAML comment, on its own line or after code, doesn't count. The shared job skips pushes, drafts and edits that leave the title as it was.
+Writes `.github/workflows/commitlint.yml`, which lints pull request titles by calling the shared `lekterable/perfekt/.github/workflows/commitlint.yml@master` workflow. That workflow runs `perfekt lint`'s rules from the workflow's own commit SHA (`job.workflow_sha`, or the pull request head on `perfekt` itself) with Node 26, so it installs nothing and `@master` callers pick up title rule updates while pinned callers keep their pinned rules. The `pull_request` filter uses the detected default branch when git exposes one. It runs on `opened`, `edited` and `reopened`, so a push to the pull request does not lint the title again. When a workflow in `.github/workflows` already calls the shared CI, which lints the title on every run, it runs on `edited` only. A YAML comment, on its own line or after code, doesn't count. The shared job skips pushes, drafts and edits that leave the title as it was.
 
 When you squash-merge, the pull request title becomes the commit, so this covers what lands on the default branch. A trailing `(#N)` from GitHub squash is allowed.
 

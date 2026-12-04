@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: read
     # A newer push or title edit on the same PR cancels the older run. Keyed on
-    # the repository too, since every repo calls this workflow at @master.
+    # the repository too, since every repo calls this shared workflow.
     concurrency:
       group: commitlint-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
@@ -32,21 +32,23 @@ jobs:
         with:
           repository: lekterable/perfekt
           # perfekt's own PRs lint against their own rules; callers use the workflow's pinned SHA
-          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || github.workflow_sha }}
-          path: perfekt
-          sparse-checkout: src/core/lint.ts
+          ref: ${{ github.repository == 'lekterable/perfekt' && github.event.pull_request.head.sha || job.workflow_sha }}
+          path: .perfekt-lint
+          sparse-checkout: |
+            /package.json
+            /src/core/lint.ts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
       # Node 26 runs the TypeScript rules directly, so there is nothing to install.
       - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Lint PR title
-        working-directory: perfekt
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           node --no-warnings --input-type=module -e '
-            import { formatLint, lintMessage } from "./src/core/lint.ts"
+            import { formatLint, lintMessage } from "./.perfekt-lint/src/core/lint.ts"
             const title = process.env.PR_TITLE
             const result = lintMessage(title)
             console.log(formatLint(title, result))

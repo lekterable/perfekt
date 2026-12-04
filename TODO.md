@@ -13,8 +13,6 @@
 - [ ] Release PR workflow: a reusable workflow that opens or updates a `chore(release)` PR with the
   version bump and changelog, then tags and publishes (through `perfekt publish`) when it merges. A
   release then needs no direct push to the default branch or a tag push from a local clone.
-- [ ] `changelog --json` exits 0 when it fails (`"success": false`, such as `--from` with an unknown
-  commit). Without `--json`, and in `release --json`, the same failure exits 1.
 - [ ] Prerelease mode: `perfekt pre enter beta` / `perfekt pre exit`, versions like `5.0.0-beta.0`,
   published under the matching npm dist-tag.
 - [ ] Snapshot versions: `perfekt release new --snapshot canary` gives a throwaway version with a date or
@@ -54,11 +52,10 @@ stay the fast path. Single-package repos keep working as they do now.
   preset is in perfekt, `docs/tooling.md` documents it, and the Renovate app is installed with each
   repo extending the preset. (Was issue #30; the Mend app runs on Mend's servers, not Actions minutes,
   so check its pricing before installing.)
-- [ ] Roll out the one-letter-name, real-wait and doubled-"should" rules (#51 and its follow-ups) once
-  a perfekt release ships them: in each repo that extends `perfekt/biome`, rename one-letter names
-  before taking the new version (the first count was 324 in 87 files across eight repos, fewer now
-  that imports are allowed), and replace real waits in tests with fake timers or the awaited event.
-  A poller for state another process owns gets a `biome-ignore` with its reason; add it with the
-  version bump, since an earlier one is an unused suppression. With `biome/temp.grit`, add the
-  cleanup (or a `biome-ignore` that names who removes the folder) to each test file it flags in
-  that bump.
+- [ ] Roll out the one-letter-name, real-wait, doubled-"should" (`4.5.0`) and leaked-temp-dir (`#57`,
+  awaiting a release) rules across repos that extend `perfekt/biome`: rename one-letter names before
+  taking the new version (the first count was 324 in 87 files across eight repos, fewer now that
+  imports are allowed), and replace real waits in tests with fake timers or the awaited event. A
+  poller for state another process owns gets a `biome-ignore` with its reason; add it with the version
+  bump, since an earlier one is an unused suppression. With `biome/temp.grit`, add the cleanup (or a
+  `biome-ignore` that names who removes the folder) to each test file it flags in that bump.

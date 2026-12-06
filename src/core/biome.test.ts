@@ -88,6 +88,18 @@ describe('perfekt/biome', () => {
       [1],
     ],
     [
+      'the fetch global in a test',
+      'net.test.ts',
+      "await fetch('https://example.com')\nexport const real = { fetch }\ntype Fetch = typeof fetch\nexport const stub = globalThis.fetch\nconst local = (fetch: Fetch) => fetch('/x')\nexport type Typed = typeof globalThis.fetch\nexport const call = local\n",
+      [1, 2, 3],
+    ],
+    [
+      'fetch outside tests',
+      'src.ts',
+      "await fetch('https://example.com')\n",
+      [],
+    ],
+    [
       'a doubled "should" in test titles',
       'title.test.ts',
       "it('should should reject', () => 1)\nit('should not not reject', () => 1)\ntest.each([1])(`should not should %s`, () => 1)\nit.skip('should should pass', () => 1)\nit('should not reject', () => 1)\nit('should shoulder the load', () => 1)\n",

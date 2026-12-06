@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import type { MockInstance } from 'vitest'
-import exec from '~utils/misc/exec'
+import { execFile } from '~utils/misc/exec'
 import * as writeFile from '../utils/misc/write-file'
 import { COMMITS_WORKFLOW_PATH, getCommitsWorkflow } from './commits'
 import setupCommits, { getDefaultBranch } from './setup-commits'
@@ -9,10 +9,12 @@ vi.mock('node:fs')
 vi.mock('~utils/misc/exec')
 
 const fsMock = vi.mocked(fs)
-const execMock = vi.mocked(exec)
+const execFileMock = vi.mocked(execFile)
 
-const answer = (command: string, output: string) => (input: string) =>
-  input.includes(command) ? output : ''
+const answer =
+  (arg: string, output: string) =>
+  (_command: string, args: readonly string[]) =>
+    args.includes(arg) ? output : ''
 
 describe('setup-commits', () => {
   let writeFileSpy: MockInstance<typeof writeFile.default>
@@ -20,14 +22,16 @@ describe('setup-commits', () => {
   beforeEach(() => {
     writeFileSpy = vi.spyOn(writeFile, 'default').mockResolvedValue()
     fsMock.existsSync.mockReturnValue(false)
-    execMock.mockImplementation(answer('origin/HEAD', 'origin/main'))
+    execFileMock.mockImplementation(
+      answer('refs/remotes/origin/HEAD', 'origin/main'),
+    )
   })
 
   it.each([
-    ['origin HEAD', answer('origin/HEAD', 'origin/main'), 'main'],
+    ['origin HEAD', answer('refs/remotes/origin/HEAD', 'origin/main'), 'main'],
     ['init.defaultBranch', answer('init.defaultBranch', 'develop'), 'develop'],
-    ['a current master branch', answer('show-current', 'master'), 'master'],
-    ['a current topic branch', answer('show-current', 'topic'), undefined],
+    ['a current master branch', answer('--show-current', 'master'), 'master'],
+    ['a current topic branch', answer('--show-current', 'topic'), undefined],
     [
       'no git',
       () => {
@@ -36,7 +40,7 @@ describe('setup-commits', () => {
       undefined,
     ],
   ])('should detect the default branch from %s', (_label, run, expected) => {
-    execMock.mockImplementation(run)
+    execFileMock.mockImplementation(run)
 
     expect(getDefaultBranch()).toBe(expected)
   })

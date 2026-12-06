@@ -12,26 +12,37 @@ const toError = (error: unknown) =>
     ? error
     : new Error(String(error))) as NodeJS.ErrnoException
 
+const asReadFile = (
+  stub: (
+    fileName: unknown,
+    encoding: unknown,
+    callback: ReadFileCallback,
+  ) => void,
+) =>
+  // biome-ignore lint/plugin/double-cast: test stub matching overloaded node:fs.readFile signatures
+  stub as unknown as typeof fs.readFile
+
+const asWriteFile = (
+  stub: (
+    fileName: unknown,
+    content: unknown,
+    encoding: unknown,
+    callback: WriteFileCallback,
+  ) => void,
+) =>
+  // biome-ignore lint/plugin/double-cast: test stub matching overloaded node:fs.writeFile signatures
+  stub as unknown as typeof fs.writeFile
+
 export const rejectReadFile = (error: unknown) =>
-  ((_fileName: unknown, _encoding: unknown, callback: ReadFileCallback) =>
-    callback(toError(error), '')) as unknown as typeof fs.readFile
+  asReadFile((_fileName, _encoding, callback) => callback(toError(error), ''))
 
 export const resolveReadFile = (content: string) =>
-  ((_fileName: unknown, _encoding: unknown, callback: ReadFileCallback) =>
-    callback(undefined, content)) as unknown as typeof fs.readFile
+  asReadFile((_fileName, _encoding, callback) => callback(undefined, content))
 
 export const rejectWriteFile = (error: unknown) =>
-  ((
-    _fileName: unknown,
-    _content: unknown,
-    _encoding: unknown,
-    callback: WriteFileCallback,
-  ) => callback(toError(error))) as unknown as typeof fs.writeFile
+  asWriteFile((_fileName, _content, _encoding, callback) =>
+    callback(toError(error)),
+  )
 
 export const resolveWriteFile = () =>
-  ((
-    _fileName: unknown,
-    _content: unknown,
-    _encoding: unknown,
-    callback: WriteFileCallback,
-  ) => callback()) as unknown as typeof fs.writeFile
+  asWriteFile((_fileName, _content, _encoding, callback) => callback())

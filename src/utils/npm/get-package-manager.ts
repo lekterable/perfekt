@@ -5,18 +5,24 @@ import fileExists from '~utils/misc/file-exists'
 const packageManagers = {
   npm: {
     lockfile: 'package-lock.json',
-    versionCommand: (version: string) =>
-      `npm version ${version} --no-git-tag-version`,
+    versionCommand: (version: string): [string, string[]] => [
+      'npm',
+      ['version', version, '--no-git-tag-version'],
+    ],
   },
   pnpm: {
     lockfile: 'pnpm-lock.yaml',
-    versionCommand: (version: string) =>
-      `pnpm version ${version} --no-git-tag-version --no-git-checks`,
+    versionCommand: (version: string): [string, string[]] => [
+      'pnpm',
+      ['version', version, '--no-git-tag-version', '--no-git-checks'],
+    ],
   },
   yarn: {
     lockfile: 'yarn.lock',
-    versionCommand: (version: string) =>
-      `yarn version --new-version ${version} --no-git-tag-version`,
+    versionCommand: (version: string): [string, string[]] => [
+      'yarn',
+      ['version', '--new-version', version, '--no-git-tag-version'],
+    ],
   },
 } as const
 

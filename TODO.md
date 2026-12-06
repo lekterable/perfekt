@@ -72,3 +72,9 @@ stay the fast path. Single-package repos keep working as they do now.
   `execFile` with an argument array and replace `as unknown as` casts outside tests before taking it.
 - [ ] Catch default and namespace `child_process` imports (`import cp from 'node:child_process'`,
   then `cp.execSync(...)`) in `perfekt/biome`; `noRestrictedImports` only sees named imports.
+- [ ] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink:
+  `ci()` (`src/core/ci.ts`) takes `path.relative` of the real repo root from `git rev-parse
+  --show-toplevel` and the unresolved `cwd`, so on macOS (`/var` → `/private/var`) the "clean" dir
+  points back at the original folder. `ci.test.ts` "should not let uncommitted changes pass unless
+  dirty" fails locally for this reason; resolve `cwd` with `fs.realpathSync` first. Workaround: run
+  `pnpm verify` with `TMPDIR` set to its real path.

@@ -53,6 +53,7 @@ The code conventions block that repos carry in `AGENTS.md` (synced by [Synapse](
 | Before writing a file | review |
 | Validate outside data | review |
 | Before matching text | review |
+| A safety guard fails closed | review |
 | Write our own config and data files as JSON | review |
 | Give every CLI | review |
 | Put tests next to the code | review |

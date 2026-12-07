@@ -1,0 +1,10 @@
+// Bans `as unknown as T` double casts in production code: validate outside data at the boundary or fix the types instead.
+// Allowed in test files (`**/*.test.*` and `**/tests/**`), where mock stubs often bridge overloaded library types.
+language js
+
+or {
+  `$expr as unknown as $type`,
+  `($expr as unknown) as $type`
+} as $cast where {
+  register_diagnostic(span=$cast, message="Avoid `as unknown as T` double casts in production code: validate outside data at the boundary or fix the types instead.")
+}

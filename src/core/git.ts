@@ -1,6 +1,6 @@
-import exec, { execFile } from '~utils/misc/exec'
+import { execFile } from '~utils/misc/exec'
 import { getReleaseFiles } from '~utils/npm/get-package-manager'
-import Commit from './commit'
+import Commit, { isReleaseCommit } from './commit'
 
 type ReleaseBoundary = {
   ref: string
@@ -15,11 +15,11 @@ class Git {
   }
 
   add(files: string[]) {
-    exec(`git add ${files.join(' ')}`)
+    execFile('git', ['add', '--', ...files])
   }
 
   commit(message: string) {
-    exec(`git commit --no-verify -m '${message}'`)
+    execFile('git', ['commit', '--no-verify', '-m', message])
   }
 
   tag(tag: string, message: string) {
@@ -27,34 +27,36 @@ class Git {
   }
 
   get isClean() {
-    const status = exec('git status --porcelain')?.toString().trim() ?? ''
+    const status = execFile('git', ['status', '--porcelain']).toString().trim()
 
     return status.length === 0
   }
 
   get latestTag() {
     try {
-      return exec('git describe --tags --abbrev=0')
-        ?.toString()
-        .trimEnd()
-        .replace('\n', '')
+      return (
+        execFile('git', ['describe', '--tags', '--abbrev=0'])
+          .toString()
+          .trimEnd()
+          .replace('\n', '') || undefined
+      )
     } catch {
       return undefined
     }
   }
 
+  /** The newest `chore(release): <version>` commit; release-scoped chores with another subject are skipped. */
   get latestReleaseCommit() {
-    const commit = exec(
-      'git log --format="%H %s" --grep="^chore(release): " -n 1',
-    )
-      ?.toString()
-      .trimEnd()
-
-    if (!commit) return undefined
-
-    const parsed = new Commit(commit)
-
-    return parsed.scope?.toLowerCase() === 'release' ? parsed : undefined
+    return execFile('git', [
+      'log',
+      '--format=%H %s',
+      '--grep=^chore(release): ',
+    ])
+      .toString()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => new Commit(line))
+      .find(isReleaseCommit)
   }
 
   /** The newer of the latest tag and the latest release commit: the commit wins only when the tag is behind it. */
@@ -72,17 +74,18 @@ class Git {
   }
 
   #isBehind(tag: string, hash: string) {
-    const tagCommit = exec(`git rev-list -n 1 ${tag}`)?.toString().trim()
+    const tagCommit = execFile('git', ['rev-list', '-n', '1', tag])
+      .toString()
+      .trim()
 
     if (!tagCommit || tagCommit === hash) return false
 
-    const isAncestor = exec(
-      `if git merge-base --is-ancestor ${tagCommit} ${hash}; then echo true; else echo false; fi`,
-    )
-      ?.toString()
-      .trim()
-
-    return isAncestor === 'true'
+    try {
+      execFile('git', ['merge-base', '--is-ancestor', tagCommit, hash])
+      return true
+    } catch {
+      return false
+    }
   }
 
   getUnreleasedCommits() {
@@ -99,9 +102,12 @@ class Git {
 
   getCommits(from?: string) {
     // %x1e ends each commit, so a body can span lines
-    const format = '--format="%H %s%n%b%x1e"'
-    const query = from ? `git log ${format} ${from}..` : `git log ${format}`
-    const log = exec(query)
+    const args = [
+      'log',
+      '--format=%H %s%n%b%x1e',
+      ...(from ? [`${from}..`] : []),
+    ]
+    const log = execFile('git', args)
 
     if (!log) {
       const detail = from ? ` since \`${from}\`` : ''

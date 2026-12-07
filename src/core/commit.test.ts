@@ -1,4 +1,4 @@
-import Commit from './commit'
+import Commit, { isReleaseCommit } from './commit'
 
 describe('Commit', () => {
   it('should throw if invalid commit passed', () => {
@@ -103,5 +103,29 @@ describe('Commit', () => {
     )
 
     expect(commit.isBreaking).toBe(isBreaking)
+  })
+})
+
+describe('isReleaseCommit', () => {
+  it.each([
+    ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): 1.2.3', true],
+    [
+      '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(Release): v1.2.3-rc.1',
+      true,
+    ],
+    [
+      '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): 1.2.3 [skip ci]',
+      true,
+    ],
+    ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 fix(release): 1.2.3', false],
+    ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 feat(release): 1.2.3', false],
+    [
+      '60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(release): prepare next version',
+      false,
+    ],
+    ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 chore(deps): 1.2.3', false],
+    ['60a2d0a9b503d6c8bd0209ac4971dae463c67b34 Release 1.2.3', false],
+  ])('should classify %j as release commit: %s', (line, expected) => {
+    expect(isReleaseCommit(new Commit(line))).toBe(expected)
   })
 })

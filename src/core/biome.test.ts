@@ -31,7 +31,7 @@ const lint = (file: string, content: string) => {
   expect(output).not.toMatch(/Failed to load|configuration resulted in errors/i)
   return [
     ...output.matchAll(
-      /:(\d+):\d+ (?:plugin|lint\/style\/noRestricted(?:Globals|Imports))/g,
+      /:(\d+):\d+ (?:plugin|lint\/(?:style\/noRestricted(?:Globals|Imports)|suspicious\/noFocusedTests))/g,
     ),
   ].map((match) => Number(match[1]))
 }
@@ -90,8 +90,38 @@ describe('perfekt/biome', () => {
     [
       'a doubled "should" in test titles',
       'title.test.ts',
-      "it('should should reject', () => 1)\nit('should not not reject', () => 1)\ntest.each([1])(`should not should %s`, () => 1)\nit.only('should should pass', () => 1)\nit('should not reject', () => 1)\nit('should shoulder the load', () => 1)\n",
+      "it('should should reject', () => 1)\nit('should not not reject', () => 1)\ntest.each([1])(`should not should %s`, () => 1)\nit.skip('should should pass', () => 1)\nit('should not reject', () => 1)\nit('should shoulder the load', () => 1)\n",
       [1, 2, 3, 4],
+    ],
+    [
+      'focused tests',
+      'focus.test.ts',
+      "it.only('should focus one test', () => 1)\ntest.only('should focus another', () => 1)\ndescribe.only('suite', () => 1)\nit.skip('should allow skipped tests', () => 1)\n",
+      [1, 2, 3],
+    ],
+    [
+      'exec and execSync imports in production code',
+      'src.ts',
+      "import { exec, execFileSync } from 'node:child_process'\nimport { execSync, spawnSync } from 'child_process'\nexport const tools = [exec, execFileSync, execSync, spawnSync]\n",
+      [1, 2],
+    ],
+    [
+      'exec and execSync imports in tests',
+      'child.test.ts',
+      "import { exec, execFileSync } from 'node:child_process'\nimport { execSync, spawnSync } from 'child_process'\nexport const tools = [exec, execFileSync, execSync, spawnSync]\n",
+      [1, 2],
+    ],
+    [
+      'double casts in production code',
+      'src.ts',
+      'export const one = value as unknown as string\nexport const two = (value as unknown) as number\nexport const ok = value as unknown\n',
+      [1, 2],
+    ],
+    [
+      'double casts allowed in tests',
+      'stub.test.ts',
+      'export const one = value as unknown as string\nexport const two = (value as unknown) as number\n',
+      [],
     ],
     [
       'a temp folder a test never removes',

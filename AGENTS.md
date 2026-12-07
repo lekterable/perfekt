@@ -13,10 +13,9 @@ When a Synapse sync rewords how a rule in the block below starts, update its row
 
 [Synapse](https://github.com/lekterable/synapse-ai) keeps this block identical across repos, so change its shared source, not this copy.
 
-- TypeScript first. Use types, not interfaces.
-- Write arrow functions only; no `function` declarations or expressions. Generators, and the rare case a framework needs `this`, are the exceptions.
-- Write declarative code: no `for`, `for…of`, `for…in`, `while` or `do…while` loops, tests included; `forEach` only for side effects (logging, writes), never to build a value. Use `map`/`filter`/`reduce`/`find`/`flatMap`/`Object.fromEntries`/`Object.groupBy` instead of loops and mutating accumulators, and `it.each` for test tables. Sequential async work, pagination and early exits go in one small named helper built on `reduce` or recursion, so call sites stay declarative.
-- Spell names out: `person`, not `p`; `(left, right)`, not `(a, b)`; `index`, not `i`.
+- TypeScript first.
+- Write declarative code: `forEach` only for side effects (logging, writes), never to build a value or fill a mutating accumulator. Sequential async work, pagination and early exits go in one small named helper built on `reduce` or recursion, so call sites stay declarative.
+- Spell names out: `config`, not `cfg`; `button`, not `btn`.
 - Use small direct exports. Name files and packages with one plain word that says what it does; use more only when one would be unclear.
 - Use pnpm (with Turborepo in monorepos). The default branch is `master`.
 - Use a library where custom code is risky: CLI parsing, escaping, frontmatter, schema validation. Add no new abstraction without two real callers.
@@ -29,10 +28,9 @@ When a Synapse sync rewords how a rule in the block below starts, update its row
 ### Tests
 
 - Put tests next to the code (`name.test.ts`) or in a `tests/` folder (plural: it holds many).
-- Name each case by behaviour, starting with "should" or "should not": `it("should reject an expired token")`.
 - Test only what can realistically break and would matter: public behaviour, tricky logic, edge cases, past bugs. Don't test trivial code, types, framework or library behaviour, or implementation details.
 - Write one test per behaviour. Use a small table of cases instead of near-duplicate tests.
-- Keep the suite fast: no real network, sleeps or long timeouts in unit tests. End-to-end tests only for a few critical flows.
+- Keep the suite fast: no real network or long timeouts in unit tests. End-to-end tests only for a few critical flows.
 - A bug fix adds one regression test that fails without the fix.
 - Before adding a test, ask what bug it would catch. If none, don't add it. Delete tests that duplicate others.
 <!-- /synapse:code-conventions -->

@@ -129,6 +129,14 @@
               "react": {
                 "importNames": ["default"],
                 "message": "There is no need to import 'React' as it's now globally available with 'jsxRuntime' option and use our custom components."
+              },
+              "node:child_process": {
+                "importNames": ["exec", "execSync"],
+                "message": "Use execFile / execFileSync (or spawn / spawnSync) with an argument array instead of exec / execSync so arguments never go through a shell."
+              },
+              "child_process": {
+                "importNames": ["exec", "execSync"],
+                "message": "Use execFile / execFileSync (or spawn / spawnSync) with an argument array instead of exec / execSync so arguments never go through a shell."
               }
             }
           }
@@ -186,6 +194,7 @@
         "noExplicitAny": "error",
         "noExtraNonNullAssertion": "error",
         "noFallthroughSwitchClause": "error",
+        "noFocusedTests": "error",
         "noFunctionAssign": "error",
         "noGlobalAssign": "error",
         "noImplicitAnyLet": "error",
@@ -225,6 +234,10 @@
   },
   "overrides": [
     {
+      "includes": ["**", "!**/*.test.*", "!**/tests/**"],
+      "plugins": ["./node_modules/perfekt/biome/double-cast.grit"]
+    },
+    {
       "includes": ["**/*.test.*", "**/tests/**"],
       "plugins": [
         "./node_modules/perfekt/biome/should.grit",
@@ -251,6 +264,14 @@
                   "react": {
                     "importNames": ["default"],
                     "message": "There is no need to import 'React' as it's now globally available with 'jsxRuntime' option and use our custom components."
+                  },
+                  "node:child_process": {
+                    "importNames": ["exec", "execSync"],
+                    "message": "Use execFile / execFileSync (or spawn / spawnSync) with an argument array instead of exec / execSync so arguments never go through a shell."
+                  },
+                  "child_process": {
+                    "importNames": ["exec", "execSync"],
+                    "message": "Use execFile / execFileSync (or spawn / spawnSync) with an argument array instead of exec / execSync so arguments never go through a shell."
                   },
                   "node:timers": "Don't wait on real time in a test: use your test runner's fake timers (vi.useFakeTimers() in Vitest, mock.timers.enable() in node:test) or await the event itself.",
                   "timers": "Don't wait on real time in a test: use your test runner's fake timers (vi.useFakeTimers() in Vitest, mock.timers.enable() in node:test) or await the event itself.",

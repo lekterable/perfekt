@@ -47,7 +47,7 @@ const VERSION = new RegExp(
 )
 
 // A release commit like `chore(release): 1.2.3 [skip ci]`, matched the way commitlint does.
-const isVersion = (message: string) =>
+export const isVersion = (message: string) =>
   VERSION.test(
     message
       .replace(/\n[\s\S]*/, '')

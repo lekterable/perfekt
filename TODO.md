@@ -67,6 +67,9 @@ stay the fast path. Single-package repos keep working as they do now.
 - [ ] Roll out the `noFocusedTests`, `exec`/`execSync` import and production double-cast rules once a
   perfekt release ships them: in each repo that extends `perfekt/biome`, move shell `exec` calls to
   `execFile` with an argument array and replace `as unknown as` casts outside tests before taking it.
+- [ ] Roll out the `fetch` ban in tests (#64) once a perfekt release ships it: in each repo that extends
+  `perfekt/biome`, write `typeof globalThis.fetch` for type-only uses, pass a fake `fetch` into code under
+  test, and give tests that call a server they start on localhost a `biome-ignore` with its reason.
 - [ ] Catch default and namespace `child_process` imports (`import cp from 'node:child_process'`,
   then `cp.execSync(...)`) in `perfekt/biome`; `noRestrictedImports` only sees named imports.
 - [ ] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink:

@@ -41,24 +41,23 @@ Biome resolves plugin paths from your project root, so the config points at `./n
 
 ## Code conventions and their checks
 
-The code conventions block that repos carry in `AGENTS.md` (synced by [Synapse](https://github.com/lekterable/synapse-ai)) is the rule text; this table says what enforces each rule. A rule enforced only by review is a gap: when review keeps flagging the same thing, it is a candidate for a new plugin or test here. `src/core/rules.test.ts` fails when a rule in the block has no row, a row matches no rule, or a row names a plugin or rule that doesn't exist or isn't loaded in `biome.json`.
+The code conventions block that repos carry in `AGENTS.md` (synced by [Synapse](https://github.com/lekterable/synapse-ai)) is the rule text; this table says what enforces each rule. A rule enforced only by review is a gap: when review keeps flagging the same thing, it is a candidate for a new plugin or test here. A rule a check holds in full, such as arrow functions only or "should" test titles, leaves the block and lives only in the table above. `src/core/rules.test.ts` fails when a rule in the block has no row, a row matches no rule, or a row names a plugin or rule that doesn't exist or isn't loaded in `biome.json`.
 
 | Rule starts with | Enforced by |
 | --- | --- |
 | TypeScript first | `style/useConsistentTypeDefinitions`, `biome/double-cast.grit`, review |
-| Write arrow functions only | `complexity/useArrowFunction`, `biome/arrow.grit` |
 | Write declarative code | `biome/loop.grit`, review |
-| Spell names out | `biome/name.grit` |
+| Spell names out | `biome/name.grit` (one-letter names), review |
 | Use small direct exports | review |
 | Use pnpm | review |
 | Use a library where custom code is risky | review |
 | Before writing a file | review |
 | Validate outside data | review |
 | Before matching text | review |
+| A safety guard fails closed | review |
 | Write our own config and data files as JSON | review |
 | Give every CLI | review |
 | Put tests next to the code | review |
-| Name each case by behaviour | `biome/should.grit`, `biome/twice.grit` |
 | Test only what can realistically break | review |
 | Write one test per behaviour | review |
 | Keep the suite fast | `style/noRestrictedGlobals`, `style/noRestrictedImports`, review |
@@ -149,7 +148,7 @@ jobs:
     uses: lekterable/perfekt/.github/workflows/commitlint.yml@master
 ```
 
-It skips drafts and edits that leave the title as it was. [`perfekt setup commits`](documentation.md#setup-commits) writes `types: [edited]` when a workflow in `.github/workflows` calls the shared CI, and `types: [opened, edited, reopened]` otherwise. Its check reads `Commitlint / Conventional Commits / PR title`. The workflow runs `perfekt lint`'s rules straight from perfekt's `master` with Node 26, so it installs nothing and rule changes reach every repo at once.
+It skips drafts and edits that leave the title as it was. [`perfekt setup commits`](documentation.md#setup-commits) writes `types: [edited]` when a workflow in `.github/workflows` calls the shared CI, and `types: [opened, edited, reopened]` otherwise. Its check reads `Commitlint / Conventional Commits / PR title`. The workflow runs `perfekt lint`'s rules from the workflow's own commit SHA (`job.workflow_sha`, or the pull request head on `perfekt` itself) with Node 26, so it installs nothing and callers on `@master` pick up rule updates while pinned callers keep their pinned rules.
 
 ## Releases
 

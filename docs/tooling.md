@@ -147,7 +147,7 @@ jobs:
     uses: lekterable/perfekt/.github/workflows/commitlint.yml@master
 ```
 
-It skips drafts and edits that leave the title as it was. [`perfekt setup commits`](documentation.md#setup-commits) writes `types: [edited]` when a workflow in `.github/workflows` calls the shared CI, and `types: [opened, edited, reopened]` otherwise. Its check reads `Commitlint / Conventional Commits / PR title`. The workflow runs `perfekt lint`'s rules straight from perfekt's `master` with Node 26, so it installs nothing and rule changes reach every repo at once.
+It skips drafts and edits that leave the title as it was. [`perfekt setup commits`](documentation.md#setup-commits) writes `types: [edited]` when a workflow in `.github/workflows` calls the shared CI, and `types: [opened, edited, reopened]` otherwise. Its check reads `Commitlint / Conventional Commits / PR title`. The workflow runs `perfekt lint`'s rules from the workflow's own commit SHA (`job.workflow_sha`, or the pull request head on `perfekt` itself) with Node 26, so it installs nothing and callers on `@master` pick up rule updates while pinned callers keep their pinned rules.
 
 ## Releases
 

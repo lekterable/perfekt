@@ -253,7 +253,8 @@
               "options": {
                 "deniedGlobals": {
                   "setTimeout": "Don't wait on real time in a test: use your test runner's fake timers (vi.useFakeTimers() in Vitest, mock.timers.enable() in node:test) or await the event itself. For a type, write typeof globalThis.setTimeout.",
-                  "setInterval": "Don't wait on real time in a test: use your test runner's fake timers (vi.useFakeTimers() in Vitest, mock.timers.enable() in node:test) or await the event itself. For a type, write typeof globalThis.setInterval."
+                  "setInterval": "Don't wait on real time in a test: use your test runner's fake timers (vi.useFakeTimers() in Vitest, mock.timers.enable() in node:test) or await the event itself. For a type, write typeof globalThis.setInterval.",
+                  "fetch": "Don't reach the network in a test: pass a fake fetch into the code under test, or stub the global (vi.stubGlobal('fetch', ...) in Vitest) and call the code that uses it. For a type, write typeof globalThis.fetch. A test that calls a server it starts on localhost gets a biome-ignore comment with its reason."
                 }
               }
             },

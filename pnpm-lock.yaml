@@ -191,8 +191,8 @@ importers:
         specifier: link:.
         version: 'link:'
       semver:
-        specifier: 7.7.4
-        version: 7.7.4
+        specifier: 7.8.6
+        version: 7.8.6
       tsdown:
         specifier: 0.21.4
         version: 0.21.4(synckit@0.11.12)(typescript@5.9.3)
@@ -934,8 +934,8 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  semver@7.7.4:
-    resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -1660,7 +1660,7 @@ snapshots:
 
   make-dir@4.0.0:
     dependencies:
-      semver: 7.7.4
+      semver: 7.8.6
 
   mimic-function@5.0.1: {}
 
@@ -1756,7 +1756,7 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.2.15
       '@rolldown/binding-win32-x64-msvc': 1.2.15
 
-  semver@7.7.4: {}
+  semver@7.8.6: {}
 
   siginfo@2.0.0: {}
 
@@ -1834,7 +1834,7 @@ snapshots:
       picomatch: 4.0.3
       rolldown: 1.0.0-rc.9
       rolldown-plugin-dts: 0.22.5(rolldown@1.0.0-rc.9)(typescript@5.9.3)
-      semver: 7.7.4
+      semver: 7.8.6
       tinyexec: 1.0.4
       tinyglobby: 0.2.15
       tree-kill: 1.2.2

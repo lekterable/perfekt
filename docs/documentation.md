@@ -114,7 +114,7 @@ Every step runs with `CI=true`, like on GitHub Actions. It stops at the first fa
 
 When `package.json` still has an umbrella `check`, `validate` or `ci` script, it prints one warning to stderr suggesting `"verify": "perfekt ci"` instead (see [`setup scripts`](#setup-scripts)). The warning never fails the run.
 
-By default it runs on a clean checkout of `HEAD` in a temporary git worktree, so uncommitted or untracked files can't make it pass. It runs on one Node version, the one on your PATH, not the shared workflow's matrix.
+By default it runs on a clean checkout of `HEAD` in a temporary git worktree, so uncommitted or untracked files can't make it pass. They can't make it fail either: when the repo has any, it prints a warning to stderr that they were left out, so commit them or pass `--dirty` to check them too. It runs on one Node version, the one on your PATH, not the shared workflow's matrix.
 
 Options:
 
@@ -126,7 +126,7 @@ Options:
 
 `--base <ref>` - lint the commits since this ref; defaults to `origin/HEAD`, else the first of `origin/main`, `origin/master`, `main` and `master` that exists; with none, the step is skipped
 
-`--json` - print `{ success, command, dir, steps, warnings }`, where `warnings` lists advice that doesn't fail CI (such as a leftover umbrella script) and each step has its `name`, `status` (`passed`, `failed`, `skipped` or `not run`), time in `ms`, an optional `detail` (the install command, the number of commits linted, why a step was skipped) and the failing step's `output`
+`--json` - print `{ success, command, dir, steps, warnings }`, where `warnings` lists what doesn't fail CI (uncommitted changes that were left out, a leftover umbrella script) and each step has its `name`, `status` (`passed`, `failed`, `skipped` or `not run`), time in `ms`, an optional `detail` (the install command, the number of commits linted, why a step was skipped) and the failing step's `output`
 
 Exit codes: `0` when every step passes or is skipped, `1` on the first failure.
 

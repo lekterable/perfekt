@@ -234,6 +234,34 @@ describe('ci', () => {
     expect(git(dir, 'worktree', 'list').trim().split('\n')).toHaveLength(1)
   })
 
+  it.each([
+    ['an untracked file', 'new.ts', {}, 1],
+    ['a changed file', 'package.json', {}, 1],
+    ['a dirty run', 'new.ts', { dirty: true }, 0],
+    ['a clean tree', undefined, {}, 0],
+  ])(
+    'should say when it left uncommitted changes out: %s',
+    async (_label, file, options, count) => {
+      const dir = makeDir({ 'package.json': '{}' })
+      git(dir, 'init', '--quiet')
+      git(dir, 'add', 'package.json')
+      git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+      if (file) fs.writeFileSync(path.join(dir, file), '{ }')
+
+      const result = await ci(
+        { title: 'feat: add ci', ...options },
+        dir,
+        recorder().run,
+      )
+
+      expect(result.success).toBe(true)
+      expect(result.warnings).toHaveLength(count)
+      expect(result.warnings.join()).toContain(
+        count ? 'Uncommitted changes were left out' : '',
+      )
+    },
+  )
+
   it('should remove the temporary folder when the clean checkout fails', async () => {
     const mkdtempSpy = vi.spyOn(fs, 'mkdtempSync')
     const run: Exec = (_command, args) =>

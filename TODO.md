@@ -4,7 +4,7 @@
 
 <!-- Approved to build. Only Kornel's yes adds an item here, with an indented "Done when:" line; it covers building, never merging. -->
 
-- [ ] `perfekt ci` can say "passed" with a lint error in a workspace package: seen once with 4.5.0 in another repo. A committed error fails correctly in a test and an uncommitted one is left out by design, so find what happened there ^vgr9
+- [x] `perfekt ci` can say "passed" with a lint error in a workspace package: seen once with 4.5.0 in another repo. A committed error fails correctly in a test and an uncommitted one is left out by design, so find what happened there ^vgr9
   Done when: the case is reproduced on a named commit and its cause fixed; if the cause is uncommitted files, `perfekt ci` says it left them out
 - [ ] `noFocusedTests` (`perfekt/biome`) flags ordinary functions named `fit()` in source files; in one repo that is 19 false errors once the rule is released ^5f2g
   Done when: a test shows `fit()` passes in a source file and `it.only` still fails in a test file

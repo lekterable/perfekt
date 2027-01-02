@@ -30,7 +30,7 @@ export type CiResult = {
   success: boolean
   dir: string
   steps: CiStep[]
-  /** Advice that doesn't fail CI, such as a leftover umbrella script. */
+  /** Notes that don't fail CI: uncommitted changes left out, a leftover umbrella script. */
   warnings: string[]
 }
 
@@ -278,16 +278,35 @@ export const runSteps = async (
 }
 
 /** The result of a run: it succeeds when no step failed. */
-const finish = (dir: string, steps: CiStep[]): CiResult => ({
+const finish = (
+  dir: string,
+  steps: CiStep[],
+  warnings: string[] = [],
+): CiResult => ({
   success: !steps.some(failed),
   dir,
   steps,
-  warnings: getWarnings(readPackageJson(dir)),
+  warnings: [...warnings, ...getWarnings(readPackageJson(dir))],
 })
+
+/** One warning when the repo has changes a clean checkout of HEAD doesn't; also when git can't tell. */
+const getLeftOut = (repo: string, run: Exec): string[] => {
+  const changes = run(
+    'git',
+    ['status', '--porcelain', '--untracked-files=normal'],
+    repo,
+  )
+
+  return changes.status === 0 && changes.output.trim() === ''
+    ? []
+    : [
+        'Uncommitted changes were left out: this ran on a clean checkout of HEAD. Commit them first, or pass --dirty to include them',
+      ]
+}
 
 /**
  * Runs the CI steps on a clean checkout of HEAD in a temporary git worktree, so uncommitted
- * files can't make it pass, or in place with `dirty`.
+ * files can't make it pass (a warning says when it left some out), or in place with `dirty`.
  */
 export const ci = async (
   options: CiOptions,
@@ -316,7 +335,8 @@ export const ci = async (
 
   try {
     const dir = path.join(worktree, relative)
-    return finish(dir, await runSteps(dir, options, run))
+    const leftOut = getLeftOut(repo, run)
+    return finish(dir, await runSteps(dir, options, run), leftOut)
   } finally {
     run('git', ['worktree', 'remove', '--force', worktree], repo)
   }

@@ -55,3 +55,6 @@
   `execFile` with an argument array and replace `as unknown as` casts outside tests before taking it.
 - [ ] Catch default and namespace `child_process` imports (`import cp from 'node:child_process'`,
   then `cp.execSync(...)`) in `perfekt/biome`; `noRestrictedImports` only sees named imports.
+- [ ] `perfekt ci` can replay a cached Turborepo pass after a root config such as `biome.json` changes,
+  when the repo's `turbo.json` doesn't list that file in `globalDependencies`: warn about the missing
+  entry or run the steps without the cache.

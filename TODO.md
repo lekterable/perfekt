@@ -8,7 +8,7 @@
   Done when: the case is reproduced on a named commit and its cause fixed; if the cause is uncommitted files, `perfekt ci` says it left them out
 - [x] `noFocusedTests` (`perfekt/biome`) flags ordinary functions named `fit()` in source files; in one repo that is 19 false errors once the rule is released ^5f2g
   Done when: a test shows `fit()` passes in a source file and `it.only` still fails in a test file
-- [ ] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink: `ci()` (`src/core/ci.ts`) takes `path.relative` of the real repo root and the unresolved `cwd`, so on macOS (`/var` → `/private/var`) the "clean" dir points back at the original folder; resolve `cwd` with `fs.realpathSync` first. Workaround: run `pnpm verify` with `TMPDIR` set to its real path ^t4wt
+- [x] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink: `ci()` (`src/core/ci.ts`) takes `path.relative` of the real repo root and the unresolved `cwd`, so on macOS (`/var` → `/private/var`) the "clean" dir points back at the original folder; resolve `cwd` with `fs.realpathSync` first. Workaround: run `pnpm verify` with `TMPDIR` set to its real path ^t4wt
   Done when: a test through a symlinked folder passes, and fails without the fix
 
 ## Releases and publishing

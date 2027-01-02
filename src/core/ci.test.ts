@@ -262,6 +262,25 @@ describe('ci', () => {
     },
   )
 
+  it('should check the clean checkout when reached through a symlinked folder', async () => {
+    const dir = makeDir({ 'package.json': '{}' })
+    git(dir, 'init', '--quiet')
+    git(dir, 'add', 'package.json')
+    git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ scripts: { test: 'jest' } }),
+    )
+    const link = path.join(makeDir({}), 'link')
+    fs.symlinkSync(dir, link, 'dir')
+
+    const result = await ci({ title: 'feat: add ci' }, link, recorder().run)
+
+    expect(result.steps.find((step) => step.name === 'test')?.status).toBe(
+      'skipped',
+    )
+  })
+
   it('should remove the temporary folder when the clean checkout fails', async () => {
     const mkdtempSpy = vi.spyOn(fs, 'mkdtempSync')
     const run: Exec = (_command, args) =>

@@ -316,7 +316,8 @@ export const ci = async (
   const root = run('git', ['rev-parse', '--show-toplevel'], cwd)
   if (root.status !== 0) throw new Error('perfekt ci runs inside a git repo')
   const repo = root.output.trim()
-  const relative = path.relative(repo, cwd)
+  // git prints the real path, so a symlinked cwd would lead back out of the clean checkout.
+  const relative = path.relative(repo, fs.realpathSync(cwd))
 
   if (options.dirty) {
     return finish(cwd, await runSteps(cwd, options, run))

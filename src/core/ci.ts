@@ -323,6 +323,8 @@ export const ci = async (
     return finish(cwd, await runSteps(cwd, options, run))
   }
 
+  // Read before the clean checkout exists: a TMPDIR inside the repo would count it as a change.
+  const leftOut = getLeftOut(repo, run)
   const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'perfekt-ci-'))
   const added = run(
     'git',
@@ -336,7 +338,6 @@ export const ci = async (
 
   try {
     const dir = path.join(worktree, relative)
-    const leftOut = getLeftOut(repo, run)
     return finish(dir, await runSteps(dir, options, run), leftOut)
   } finally {
     run('git', ['worktree', 'remove', '--force', worktree], repo)

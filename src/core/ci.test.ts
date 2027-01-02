@@ -42,6 +42,14 @@ const git = (dir: string, ...args: string[]) =>
     { cwd: dir, encoding: 'utf8' },
   )
 
+const makeRepo = () => {
+  const dir = makeDir({ 'package.json': '{}' })
+  git(dir, 'init', '--quiet')
+  git(dir, 'add', 'package.json')
+  git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+  return dir
+}
+
 // Real git, recorded package-manager calls that pass unless told to fail.
 const recorder = (failing: string[] = []) => {
   const calls: string[] = []
@@ -242,10 +250,7 @@ describe('ci', () => {
   ])(
     'should say when it left uncommitted changes out: %s',
     async (_label, file, options, count) => {
-      const dir = makeDir({ 'package.json': '{}' })
-      git(dir, 'init', '--quiet')
-      git(dir, 'add', 'package.json')
-      git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+      const dir = makeRepo()
       if (file) fs.writeFileSync(path.join(dir, file), '{ }')
 
       const result = await ci(
@@ -262,11 +267,17 @@ describe('ci', () => {
     },
   )
 
+  it('should not count its own clean checkout as a change when TMPDIR is in the repo', async () => {
+    const dir = makeRepo()
+    vi.spyOn(os, 'tmpdir').mockReturnValueOnce(dir)
+
+    const result = await ci({ title: 'feat: add ci' }, dir, recorder().run)
+
+    expect(result.warnings).toEqual([])
+  })
+
   it('should check the clean checkout when reached through a symlinked folder', async () => {
-    const dir = makeDir({ 'package.json': '{}' })
-    git(dir, 'init', '--quiet')
-    git(dir, 'add', 'package.json')
-    git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+    const dir = makeRepo()
     fs.writeFileSync(
       path.join(dir, 'package.json'),
       JSON.stringify({ scripts: { test: 'jest' } }),

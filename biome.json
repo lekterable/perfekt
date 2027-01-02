@@ -194,7 +194,6 @@
         "noExplicitAny": "error",
         "noExtraNonNullAssertion": "error",
         "noFallthroughSwitchClause": "error",
-        "noFocusedTests": "error",
         "noFunctionAssign": "error",
         "noGlobalAssign": "error",
         "noImplicitAnyLet": "error",
@@ -280,6 +279,9 @@
                 }
               }
             }
+          },
+          "suspicious": {
+            "noFocusedTests": "error"
           }
         }
       }

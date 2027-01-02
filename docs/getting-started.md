@@ -41,4 +41,4 @@ perfekt groups the changelog and picks versions from commit types, so check mess
 
 ## Check before you push
 
-`perfekt ci` runs install, the commit lint, and your `lint`, `typecheck`, `test` and `build` scripts on a clean checkout of `HEAD`, like CI would. See [`ci`](documentation.md#ci).
+`perfekt ci` runs install, the commit lint, and your `lint`, `typecheck`, `test` and `build` scripts on a clean checkout of `HEAD`, like CI would, and warns when it left uncommitted changes out. See [`ci`](documentation.md#ci).

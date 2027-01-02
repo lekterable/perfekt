@@ -100,6 +100,12 @@ describe('perfekt/biome', () => {
       [1, 2, 3],
     ],
     [
+      'an ordinary function named `fit` in a source file',
+      'src.ts',
+      'const fit = (width: number) => width\nexport const size = fit(1)\n',
+      [],
+    ],
+    [
       'exec and execSync imports in production code',
       'src.ts',
       "import { exec, execFileSync } from 'node:child_process'\nimport { execSync, spawnSync } from 'child_process'\nexport const tools = [exec, execFileSync, execSync, spawnSync]\n",

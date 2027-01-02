@@ -4,6 +4,13 @@
 
 <!-- Approved to build. Only Kornel's yes adds an item here, with an indented "Done when:" line; it covers building, never merging. -->
 
+- [x] `perfekt ci` can say "passed" with a lint error in a workspace package: seen once with 4.5.0 in another repo. A committed error fails correctly in a test and an uncommitted one is left out by design, so find what happened there ^vgr9
+  Done when: the case is reproduced on a named commit and its cause fixed; if the cause is uncommitted files, `perfekt ci` says it left them out
+- [x] `noFocusedTests` (`perfekt/biome`) flags ordinary functions named `fit()` in source files; in one repo that is 19 false errors once the rule is released ^5f2g
+  Done when: a test shows `fit()` passes in a source file and `it.only` still fails in a test file
+- [x] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink: `ci()` (`src/core/ci.ts`) takes `path.relative` of the real repo root and the unresolved `cwd`, so on macOS (`/var` → `/private/var`) the "clean" dir points back at the original folder; resolve `cwd` with `fs.realpathSync` first. Workaround: run `pnpm verify` with `TMPDIR` set to its real path ^t4wt
+  Done when: a test through a symlinked folder passes, and fails without the fix
+
 ## Releases and publishing
 
 - [ ] `perfekt publish`: publish the package version that isn't on the registry yet, so a release cut
@@ -22,27 +29,6 @@
 - [ ] A `chore(release): 1.2.3 [skip ci]` commit's version is read as `1.2.3 [skip ci]` in
   `latestRelease` (`src/core/git.ts`) and the changelog heading (`generate-changelog.ts`); strip the
   skip marker once and use the clean version in both.
-
-## Monorepos
-
-Each package in a workspace released on its own, with its own version and changelog, while commits
-stay the fast path. Single-package repos keep working as they do now.
-
-- [ ] Workspace discovery: read pnpm, npm and yarn workspaces; `perfekt packages list --json` prints
-  each package's name, version, directory, private flag and local dependency edges.
-- [ ] Changed packages: `perfekt packages changed --from <ref> --json`, with the changed files per
-  package and a config list of root files that count as a change to every package.
-- [ ] Per-package releases: `perfekt release new --packages` plans and applies a bump per package,
-  writes each package's `CHANGELOG.md` and tags `<name>@<version>`.
-- [ ] Release intent files: `.perfekt/changes/*.md` naming packages and bumps, created by
-  `perfekt change`, consumed by the release, with `perfekt change status --check` for CI. Optional
-  next to commit inference, for when a commit scope is ambiguous.
-- [ ] Internal dependency ranges: bump local `workspace:` and version ranges in dependents when a
-  dependency releases (a config option, like Changesets' `updateInternalDependencies`), with a
-  changelog line for dependency-only releases.
-- [ ] Fixed and linked groups: packages that always share one version, or move together.
-- [ ] Ignored and private packages: listed by discovery but never released or published.
-- [ ] Import from Changesets: read `.changeset/*.md` and map its config, warning on what doesn't map.
 
 ## Shared tooling
 
@@ -69,9 +55,6 @@ stay the fast path. Single-package repos keep working as they do now.
   `execFile` with an argument array and replace `as unknown as` casts outside tests before taking it.
 - [ ] Catch default and namespace `child_process` imports (`import cp from 'node:child_process'`,
   then `cp.execSync(...)`) in `perfekt/biome`; `noRestrictedImports` only sees named imports.
-- [ ] `perfekt ci` checks the dirty tree when the working directory is reached through a symlink:
-  `ci()` (`src/core/ci.ts`) takes `path.relative` of the real repo root from `git rev-parse
-  --show-toplevel` and the unresolved `cwd`, so on macOS (`/var` → `/private/var`) the "clean" dir
-  points back at the original folder. `ci.test.ts` "should not let uncommitted changes pass unless
-  dirty" fails locally for this reason; resolve `cwd` with `fs.realpathSync` first. Workaround: run
-  `pnpm verify` with `TMPDIR` set to its real path.
+- [ ] `perfekt ci` can replay a cached Turborepo pass after a root config such as `biome.json` changes,
+  when the repo's `turbo.json` doesn't list that file in `globalDependencies`: warn about the missing
+  entry or run the steps without the cache.

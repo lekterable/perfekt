@@ -30,7 +30,7 @@ export type CiResult = {
   success: boolean
   dir: string
   steps: CiStep[]
-  /** Advice that doesn't fail CI, such as a leftover umbrella script. */
+  /** Notes that don't fail CI: uncommitted changes left out, a leftover umbrella script. */
   warnings: string[]
 }
 
@@ -278,16 +278,35 @@ export const runSteps = async (
 }
 
 /** The result of a run: it succeeds when no step failed. */
-const finish = (dir: string, steps: CiStep[]): CiResult => ({
+const finish = (
+  dir: string,
+  steps: CiStep[],
+  warnings: string[] = [],
+): CiResult => ({
   success: !steps.some(failed),
   dir,
   steps,
-  warnings: getWarnings(readPackageJson(dir)),
+  warnings: [...warnings, ...getWarnings(readPackageJson(dir))],
 })
+
+/** One warning when the repo has changes a clean checkout of HEAD doesn't; also when git can't tell. */
+const getLeftOut = (repo: string, run: Exec): string[] => {
+  const changes = run(
+    'git',
+    ['status', '--porcelain', '--untracked-files=normal'],
+    repo,
+  )
+
+  return changes.status === 0 && changes.output.trim() === ''
+    ? []
+    : [
+        'Uncommitted changes were left out: this ran on a clean checkout of HEAD. Commit them first, or pass --dirty to include them',
+      ]
+}
 
 /**
  * Runs the CI steps on a clean checkout of HEAD in a temporary git worktree, so uncommitted
- * files can't make it pass, or in place with `dirty`.
+ * files can't make it pass (a warning says when it left some out), or in place with `dirty`.
  */
 export const ci = async (
   options: CiOptions,
@@ -297,12 +316,15 @@ export const ci = async (
   const root = run('git', ['rev-parse', '--show-toplevel'], cwd)
   if (root.status !== 0) throw new Error('perfekt ci runs inside a git repo')
   const repo = root.output.trim()
-  const relative = path.relative(repo, cwd)
+  // git prints the real path, so a symlinked cwd would lead back out of the clean checkout.
+  const relative = path.relative(repo, fs.realpathSync(cwd))
 
   if (options.dirty) {
     return finish(cwd, await runSteps(cwd, options, run))
   }
 
+  // Read before the clean checkout exists: a TMPDIR inside the repo would count it as a change.
+  const leftOut = getLeftOut(repo, run)
   const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'perfekt-ci-'))
   const added = run(
     'git',
@@ -316,7 +338,7 @@ export const ci = async (
 
   try {
     const dir = path.join(worktree, relative)
-    return finish(dir, await runSteps(dir, options, run))
+    return finish(dir, await runSteps(dir, options, run), leftOut)
   } finally {
     run('git', ['worktree', 'remove', '--force', worktree], repo)
   }

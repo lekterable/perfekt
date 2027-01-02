@@ -709,6 +709,7 @@ Examples:
       'after',
       `
 Stops at the first failing step, prints the end of its output and exits 1.
+Warns when it left uncommitted changes out; commit them or pass --dirty.
 
 Examples:
   perfekt ci                          # before opening a pull request

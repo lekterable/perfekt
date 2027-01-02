@@ -42,6 +42,14 @@ const git = (dir: string, ...args: string[]) =>
     { cwd: dir, encoding: 'utf8' },
   )
 
+const makeRepo = () => {
+  const dir = makeDir({ 'package.json': '{}' })
+  git(dir, 'init', '--quiet')
+  git(dir, 'add', 'package.json')
+  git(dir, 'commit', '--quiet', '-m', 'feat: add package')
+  return dir
+}
+
 // Real git, recorded package-manager calls that pass unless told to fail.
 const recorder = (failing: string[] = []) => {
   const calls: string[] = []
@@ -232,6 +240,56 @@ describe('ci', () => {
       detail: '1 commit',
     })
     expect(git(dir, 'worktree', 'list').trim().split('\n')).toHaveLength(1)
+  })
+
+  it.each([
+    ['an untracked file', 'new.ts', {}, 1],
+    ['a changed file', 'package.json', {}, 1],
+    ['a dirty run', 'new.ts', { dirty: true }, 0],
+    ['a clean tree', undefined, {}, 0],
+  ])(
+    'should say when it left uncommitted changes out: %s',
+    async (_label, file, options, count) => {
+      const dir = makeRepo()
+      if (file) fs.writeFileSync(path.join(dir, file), '{ }')
+
+      const result = await ci(
+        { title: 'feat: add ci', ...options },
+        dir,
+        recorder().run,
+      )
+
+      expect(result.success).toBe(true)
+      expect(result.warnings).toHaveLength(count)
+      expect(result.warnings.join()).toContain(
+        count ? 'Uncommitted changes were left out' : '',
+      )
+    },
+  )
+
+  it('should not count its own clean checkout as a change when TMPDIR is in the repo', async () => {
+    const dir = makeRepo()
+    vi.spyOn(os, 'tmpdir').mockReturnValueOnce(dir)
+
+    const result = await ci({ title: 'feat: add ci' }, dir, recorder().run)
+
+    expect(result.warnings).toEqual([])
+  })
+
+  it('should check the clean checkout when reached through a symlinked folder', async () => {
+    const dir = makeRepo()
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ scripts: { test: 'jest' } }),
+    )
+    const link = path.join(makeDir({}), 'link')
+    fs.symlinkSync(dir, link, 'dir')
+
+    const result = await ci({ title: 'feat: add ci' }, link, recorder().run)
+
+    expect(result.steps.find((step) => step.name === 'test')?.status).toBe(
+      'skipped',
+    )
   })
 
   it('should remove the temporary folder when the clean checkout fails', async () => {
